@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Chia Lương Thông Minh</title>
+
+    <!-- Cấu hình PWA nhúng sẵn để cài ra màn hình chính S24 Ultra -->
+    <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Chia Lương Thông Minh&quot;,&quot;short_name&quot;:&quot;Chia Lương&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#f8fafc&quot;,&quot;theme_color&quot;:&quot;#2563eb&quot;}">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- FontAwesome & Html2Canvas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .pb-safe {
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+        input[type="text"], input[type="number"], input[type="password"], select {
+            font-size: 16px !important;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased selection:bg-blue-500 selection:text-white transition-colors duration-200">
+
+    <div id="app" class="min-h-screen pb-28 md:pb-12">
+
+        <!-- TOAST THÔNG BÁO -->
+        <transition name="fade">
+            <div v-if="toast.show" data-html2canvas-ignore class="fixed top-20 left-1/2 -translate-x-1/2 z-[150] px-4 py-2.5 rounded-2xl bg-slate-900/95 dark:bg-blue-600/95 text-white text-xs sm:text-sm font-bold shadow-xl backdrop-blur-md flex items-center gap-2 border border-white/10 whitespace-nowrap">
+                <i :class="toast.icon"></i>
+                <span>{{ toast.message }}</span>
+            </div>
+        </transition>
+
+        <!-- HEADER / THANH ĐIỀU HƯỚNG -->
+        <header data-html2canvas-ignore class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-gray-200/80 dark:border-slate-800 shadow-sm">
+            <div class="max-w-3xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+                
+                <!-- Bộ chọn tháng -->
+                <div class="flex items-center bg-gray-100 dark:bg-slate-800 rounded-2xl p-1 border border-gray-200/60 dark:border-slate-700">
+                    <button @click="changeMonth(-1)" class="w-9 h-9 flex items-center justify-center rounded-xl text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-slate-700 active:scale-90 transition-all">
+                        <i class="fas fa-chevron-left text-xs"></i>
+                    </button>
+                    <div class="px-2.5 sm:px-3.5 text-center">
+                        <span class="text-[13px] sm:text-[15px] font-black text-blue-600 dark:text-blue-400 tracking-tight">
+                            T{{ currentMonth.split('-')[1] }}/{{ currentMonth.split('-')[0] }}
+                        </span>
+                    </div>
+                    <button @click="changeMonth(1)" class="w-9 h-9 flex items-center justify-center rounded-xl text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-slate-700 active:scale-90 transition-all">
+                        <i class="fas fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Nhóm nút chức năng -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <!-- Trạng thái Google Sheets -->
+                    <button @click="handleSyncBadgeClick" :class="['px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 border transition-all active:scale-95', syncBadgeClass]" :title="lastSyncTime ? 'Đồng bộ lần cuối: ' + lastSyncTime : 'Cấu hình Google Sheets'">
+                        <i :class="syncBadgeIcon"></i>
+                        <span class="hidden sm:inline">{{ syncBadgeText }}</span>
+                    </button>
+
+                    <!-- Kho Mẫu -->
+                    <button @click="isTemplateModalOpen = true" class="px-3 py-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 rounded-xl text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition-all">
+                        <i class="fas fa-layer-group"></i>
+                        <span>Mẫu</span>
+                    </button>
+
+                    <!-- Chụp ảnh báo cáo -->
+                    <button @click="exportToImage" class="w-9 h-9 flex items-center justify-center bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 rounded-xl active:scale-95 transition-all" title="Lưu báo cáo thành ảnh">
+                        <i class="fas fa-camera text-sm"></i>
+                    </button>
+
+                    <!-- Cài đặt -->
+                    <button @click="isSettingsModalOpen = true" class="w-9 h-9 flex items-center justify-center bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 text-gray-600 dark:text-gray-300 border border-gray-200/70 dark:border-slate-700 rounded-xl active:scale-95 transition-all" title="Cài đặt & Đồng bộ">
+                        <i class="fas fa-gear text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- THANH CHUYỂN ĐỔI MODULE (PHÂN BỔ / CHUYỂN KHOẢN) -->
+            <div class="max-w-3xl mx-auto px-3 sm:px-5 pb-2.5">
+                <div class="grid grid-cols-2 gap-1.5 bg-gray-100/90 dark:bg-slate-800/90 p-1 rounded-2xl border border-gray-200/70 dark:border-slate-700/80">
+                    <button
+                        @click="switchTab('allocate')"
+                        :class="['py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all active:scale-[0.98]', activeTab === 'allocate' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700']"
+                    >
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Phân bổ lương</span>
+                    </button>
+                    <button
+                        @click="switchTab('transfer')"
+                        :class="['py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all active:scale-[0.98]', activeTab === 'transfer' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700']"
+                    >
+                        <i class="fas fa-money-bill-transfer"></i>
+                        <span>Chuyển khoản</span>
+                        <span v-if="transferProgress.total > 0" :class="['px-1.5 py-0.5 text-[10px] rounded-full font-black', transferProgress.done === transferProgress.total ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300' : 'bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300']">
+                            {{ transferProgress.done }}/{{ transferProgress.total }}
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- KHU VỰC NỘI DUNG CHÍNH (DÙNG ĐỂ CHỤP ẢNH BÁO CÁO) -->
+        <main id="capture-area" class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6 space-y-5 bg-slate-50 dark:bg-slate-950">
+
+            <!-- =================================================================
+                 MODULE 1: PHÂN BỔ LƯƠNG
+            ================================================================= -->
+            <template v-if="activeTab === 'allocate'">
+
+            <!-- Banner chép nhanh từ tháng trước nếu tháng hiện tại trống -->
+            <div v-if="isCurrentMonthEmpty && latestPreviousMonth" data-html2canvas-ignore class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-3.5 sm:p-4 rounded-2xl shadow-md flex items-center justify-between gap-3">
+                <div class="text-xs sm:text-sm">
+                    <p class="font-extrabold">Tháng {{ currentMonth.split('-')[1] }} chưa có dữ liệu</p>
+                    <p class="text-blue-100 text-[11px] sm:text-xs">Lấy nhanh cấu hình từ T{{ latestPreviousMonth.split('-')[1] }}/{{ latestPreviousMonth.split('-')[0] }}?</p>
+                </div>
+                <button @click="copyFromPreviousMonth" class="px-3.5 py-2 bg-white text-blue-700 font-black text-xs rounded-xl shadow hover:bg-blue-50 active:scale-95 transition-all shrink-0">
+                    <i class="fas fa-copy mr-1"></i> Chép từ T{{ latestPreviousMonth.split('-')[1] }}
+                </button>
+            </div>
+
+            <!-- SECTION 1: TỔNG THU NHẬP & BIỂU ĐỒ DONUT -->
+            <section class="bg-white dark:bg-slate-900 rounded-[26px] p-5 sm:p-6 shadow-sm border border-gray-100 dark:border-slate-800 relative overflow-hidden">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                                Tổng thu nhập T{{ currentMonth.split('-')[1] }}/{{ currentMonth.split('-')[0] }}
+                            </span>
+                        </div>
+                        <div class="flex items-baseline gap-1.5">
+                            <input
+                                type="text"
+                                inputmode="decimal"
+                                :value="formattedSalary"
+                                @input="e => updateSalary(e.target.value)"
+                                class="w-full text-[30px] sm:text-[38px] font-black text-gray-900 dark:text-white bg-transparent border-none outline-none p-0 tracking-tight"
+                                placeholder="0"
+                            />
+                            <span class="text-sm sm:text-base font-extrabold text-gray-400 shrink-0">VNĐ</span>
+                        </div>
+                        <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400">
+                                <span class="w-2 h-2 rounded-full bg-orange-500"></span> Cố định {{ chartData.fixedPct }}%
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Hũ {{ chartData.jarsPct }}%
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+                                <span class="w-2 h-2 rounded-full bg-blue-500"></span> Dư {{ chartData.freePct }}%
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Biểu đồ Donut trực quan -->
+                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
+                        <div class="w-full h-full rounded-full transition-all duration-500" :style="{ background: chartData.gradient }"></div>
+                        <div class="absolute inset-2.5 sm:inset-3 bg-white dark:bg-slate-900 rounded-full flex flex-col items-center justify-center shadow-inner">
+                            <span class="text-[10px] font-bold text-gray-400">Đã chia</span>
+                            <span class="text-xs sm:text-sm font-black text-gray-800 dark:text-white">{{ chartData.allocatedPct }}%</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: CÁC KHOẢN CỐ ĐỊNH (LƯỚI 2 CỘT GỌN GÀNG) -->
+            <section class="bg-white dark:bg-slate-900 rounded-[26px] shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-[15px] sm:text-base font-black text-gray-800 dark:text-white">Khoản cố định</h2>
+                            <p class="text-[11px] text-gray-400">Chạm vào từng ô để sửa</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[15px] sm:text-lg font-black text-orange-600 dark:text-orange-400">-{{ formatVND(totalFixed) }}đ</span>
+                    </div>
+                </div>
+
+                <div class="p-3 sm:p-4 bg-gray-50/50 dark:bg-slate-800/40">
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                        <div v-for="(item, index) in fixedExpenses" :key="item.id" @click="openEditModal(item, 'fixed')" class="p-3.5 bg-white dark:bg-slate-800/80 rounded-[20px] border border-gray-100 dark:border-slate-700 shadow-sm relative flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] hover:border-orange-300 dark:hover:border-orange-500/60 transition-all">
+                            
+                            <!-- Hàng 1: Tên khoản & Biểu tượng sửa -->
+                            <div class="flex justify-between items-start gap-1.5">
+                                <div class="flex-1 min-w-0 text-[13px] sm:text-[15px] font-extrabold text-gray-800 dark:text-white line-clamp-2 leading-snug">
+                                    {{ item.name || 'Chưa đặt tên' }}
+                                </div>
+                                <span data-html2canvas-ignore class="w-6 h-6 flex items-center justify-center text-gray-400 bg-gray-50 dark:bg-slate-900 rounded-lg shrink-0 text-[11px]">
+                                    <i class="fas fa-pen"></i>
+                                </span>
+                            </div>
+
+                            <!-- Hàng 2: Tài khoản nhận -->
+                            <div>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-md max-w-full truncate">
+                                    <i class="fas fa-wallet text-[9px] text-gray-400"></i> {{ item.account || 'Chưa chọn' }}
+                                </span>
+                            </div>
+
+                            <!-- Hàng 3: Số tiền thực tế & Tỷ trọng -->
+                            <div class="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex flex-col gap-0.5">
+                                <div class="text-orange-600 dark:text-orange-400 font-black text-[15px] sm:text-[17px] tracking-tight truncate">
+                                    {{ formatVND(getActualFixedValue(item)) }}đ
+                                </div>
+                                <div class="text-[11px] font-semibold text-gray-400">
+                                    {{ item.type === 'percent' ? `(${item.value || 0}% tổng lương)` : (numericSalary > 0 ? `${((getActualFixedValue(item)/numericSalary)*100).toFixed(1)}% tổng lương` : '0%') }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button @click="handleAddItem('fixed')" data-html2canvas-ignore class="mt-3 w-full py-3.5 border-2 border-dashed border-orange-200 dark:border-orange-900/50 rounded-[18px] text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 active:bg-orange-100 transition-all font-bold text-[13px] flex justify-center items-center gap-2">
+                        <i class="fas fa-plus"></i> Thêm khoản cố định
+                    </button>
+                </div>
+            </section>
+
+            <!-- BANNER TIỀN CÒN LẠI SAU CỐ ĐỊNH -->
+            <div class="bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-[24px] p-4 sm:p-5 shadow-lg shadow-indigo-500/20 flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-indigo-100 text-xs font-bold uppercase tracking-wider mb-0.5">Tiền dư sau cố định</p>
+                    <p class="text-2xl sm:text-3xl font-black tracking-tight">{{ formatVND(remainingSalary) }}đ</p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                    <i class="fas fa-coins text-xl"></i>
+                </div>
+            </div>
+
+            <!-- SECTION 3: CÁC HŨ TÀI CHÍNH (LƯỚI 2 CỘT GỌN GÀNG) -->
+            <section class="bg-white dark:bg-slate-900 rounded-[26px] shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <i class="fas fa-piggy-bank"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-[15px] sm:text-base font-black text-gray-800 dark:text-white">Các hũ tài chính</h2>
+                            <p class="text-[11px] text-gray-400">% tính trên {{ formatVND(remainingSalary) }}đ</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[15px] sm:text-lg font-black text-emerald-600 dark:text-emerald-400">-{{ formatVND(totalJars) }}đ</span>
+                    </div>
+                </div>
+
+                <div class="p-3 sm:p-4 bg-gray-50/50 dark:bg-slate-800/40">
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                        <div v-for="(item, index) in jars" :key="item.id" @click="openEditModal(item, 'jar')" class="p-3.5 bg-white dark:bg-slate-800/80 rounded-[20px] border border-gray-100 dark:border-slate-700 shadow-sm relative flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] hover:border-emerald-300 dark:hover:border-emerald-500/60 transition-all">
+                            
+                            <!-- Hàng 1: Tên hũ & Biểu tượng sửa -->
+                            <div class="flex justify-between items-start gap-1.5">
+                                <div class="flex-1 min-w-0 text-[13px] sm:text-[15px] font-extrabold text-gray-800 dark:text-white line-clamp-2 leading-snug">
+                                    {{ item.name || 'Chưa đặt tên' }}
+                                </div>
+                                <span data-html2canvas-ignore class="w-6 h-6 flex items-center justify-center text-gray-400 bg-gray-50 dark:bg-slate-900 rounded-lg shrink-0 text-[11px]">
+                                    <i class="fas fa-pen"></i>
+                                </span>
+                            </div>
+
+                            <!-- Hàng 2: Tài khoản nhận -->
+                            <div>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-md max-w-full truncate">
+                                    <i class="fas fa-wallet text-[9px] text-gray-400"></i> {{ item.account || 'Chưa chọn' }}
+                                </span>
+                            </div>
+
+                            <!-- Hàng 3: Số tiền thực tế & Tỷ trọng -->
+                            <div class="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex flex-col gap-0.5">
+                                <div class="text-emerald-600 dark:text-emerald-400 font-black text-[15px] sm:text-[17px] tracking-tight truncate">
+                                    {{ formatVND(getActualJarValue(item)) }}đ
+                                </div>
+                                <div class="text-[11px] font-semibold text-gray-400">
+                                    {{ item.type === 'percent' ? `(${item.value || 0}% tiền dư)` : (remainingSalary > 0 ? `${((getActualJarValue(item)/remainingSalary)*100).toFixed(1)}% tiền dư` : '0%') }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button @click="handleAddItem('jar')" data-html2canvas-ignore class="mt-3 w-full py-3.5 border-2 border-dashed border-emerald-200 dark:border-emerald-900/50 rounded-[18px] text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 active:bg-emerald-100 transition-all font-bold text-[13px] flex justify-center items-center gap-2">
+                        <i class="fas fa-plus"></i> Thêm hũ tài chính
+                    </button>
+                </div>
+            </section>
+
+            <!-- Nút chuyển nhanh sang Module Chuyển khoản -->
+            <button v-if="hasSummary" @click="switchTab('transfer')" data-html2canvas-ignore class="w-full py-4 bg-slate-800 dark:bg-slate-900 hover:bg-slate-900 text-white rounded-[22px] shadow-md border border-slate-700/60 flex items-center justify-between px-5 active:scale-[0.99] transition-all">
+                <div class="flex items-center gap-3 text-left">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                        <i class="fas fa-qrcode text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-black">Sang module Chuyển khoản & VietQR</p>
+                        <p class="text-[11px] text-slate-300">Đã hoàn tất {{ transferProgress.done }}/{{ transferProgress.total }} tài khoản nhận</p>
+                    </div>
+                </div>
+                <i class="fas fa-arrow-right text-slate-300"></i>
+            </button>
+
+            <!-- TRẠNG THÁI SỐ DƯ CUỐI CÙNG -->
+            <div :class="['p-4 rounded-[22px] text-center border', finalBalance < 0 ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-600 dark:text-red-400' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-400']">
+                <p class="text-xs font-bold uppercase tracking-wider mb-0.5">
+                    {{ finalBalance < 0 ? 'Cảnh báo: Đang bội chi vượt thu nhập' : 'Số dư còn lại chưa phân bổ' }}
+                </p>
+                <p class="text-xl font-black">{{ formatVND(Math.abs(finalBalance)) }}đ</p>
+            </div>
+
+            </template>
+
+            <!-- =================================================================
+                 MODULE 2: BẢNG TỔNG KẾT CHUYỂN KHOẢN & VIETQR
+            ================================================================= -->
+            <template v-else>
+                <!-- Thẻ tóm tắt tiến độ chuyển khoản -->
+                <div class="bg-gradient-to-r from-slate-800 to-slate-900 dark:from-slate-900 dark:to-slate-950 text-white rounded-[26px] p-5 shadow-lg border border-slate-700/60 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-0.5">
+                            Tổng cần chuyển T{{ currentMonth.split('-')[1] }}/{{ currentMonth.split('-')[0] }}
+                        </span>
+                        <p class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                            {{ formatVND(totalTransferAmount) }}đ
+                        </p>
+                        <p class="text-xs text-emerald-400 font-bold mt-1">
+                            <i class="fas fa-circle-check mr-1"></i> Đã chuyển {{ transferProgress.done }}/{{ transferProgress.total }} tài khoản ({{ formatVND(transferredAmount) }}đ)
+                        </p>
+                    </div>
+                    <button @click="isConfigModalOpen = true" data-html2canvas-ignore class="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-1 shadow-md active:scale-95 transition-all shrink-0">
+                        <i class="fas fa-qrcode text-base"></i>
+                        <span>Cài đặt QR</span>
+                    </button>
+                </div>
+
+                <!-- Danh sách thẻ chuyển khoản từng tài khoản -->
+                <section v-if="hasSummary" class="space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div v-for="(data, accountName) in accountSummary" :key="accountName" :class="['p-4 rounded-[24px] border transition-all', transferredAccounts[accountName] ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60' : 'bg-white dark:bg-slate-900 border-gray-100 dark:border-slate-800 shadow-sm']">
+                            
+                            <!-- Đầu thẻ: Checkbox + Tên ví + Tổng tiền -->
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <button @click="toggleTransfer(accountName)" class="flex items-center gap-2.5 text-left group">
+                                    <i :class="['text-2xl transition-colors', transferredAccounts[accountName] ? 'fas fa-square-check text-emerald-500' : 'far fa-square text-gray-300 dark:text-gray-600 group-hover:text-blue-500']"></i>
+                                    <div>
+                                        <span :class="['font-black text-[16px] block', transferredAccounts[accountName] ? 'line-through text-gray-400' : 'text-gray-800 dark:text-white']">
+                                            {{ accountName }}
+                                        </span>
+                                        <span class="text-[11px] font-bold text-gray-400">{{ data.items.length }} khoản mục</span>
+                                    </div>
+                                </button>
+                                <span :class="['font-black text-[17px] shrink-0', transferredAccounts[accountName] ? 'line-through text-gray-400' : 'text-blue-600 dark:text-blue-400']">
+                                    {{ formatVND(data.total) }}đ
+                                </span>
+                            </div>
+
+                            <!-- Mã VietQR nếu có cấu hình -->
+                            <div v-if="getQrUrl(accountName, data.total) && !transferredAccounts[accountName]" @click="openZoomQr(accountName, data.total)" class="mb-3 p-3 bg-gray-50 dark:bg-slate-800/80 rounded-2xl border border-gray-200/70 dark:border-slate-700 flex items-center gap-3.5 cursor-pointer active:scale-[0.98] hover:border-blue-400 transition-all">
+                                <img :src="getQrUrl(accountName, data.total)" alt="VietQR" class="w-24 h-24 object-contain rounded-xl bg-white p-1 border border-gray-100 shrink-0" @error="handleQrError($event, accountName)">
+                                <div class="min-w-0 flex-1">
+                                    <span class="text-[10px] font-extrabold uppercase text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                                        <i class="fas fa-expand"></i> Chạm phóng to QR
+                                    </span>
+                                    <span class="text-xs font-extrabold text-gray-800 dark:text-white block mt-0.5">{{ getBankDisplayName(bankConfigs[accountName].bankId) }}</span>
+                                    <span class="text-xs font-mono font-bold text-gray-600 dark:text-gray-300 truncate block">{{ bankConfigs[accountName].accountNo }}</span>
+                                    <span class="text-xs font-black text-blue-600 dark:text-blue-400 block mt-1">{{ formatVND(data.total) }}đ</span>
+                                </div>
+                            </div>
+
+                            <!-- Chi tiết từng khoản kèm số tiền cụ thể -->
+                            <div :class="['space-y-1.5 pt-2.5 border-t border-gray-100 dark:border-slate-800', transferredAccounts[accountName] ? 'opacity-50' : '']">
+                                <div v-for="(item, idx) in data.items" :key="idx" class="flex justify-between items-center text-xs gap-2">
+                                    <span class="text-gray-600 dark:text-gray-300 truncate">• {{ item.name }}</span>
+                                    <span class="font-bold text-gray-800 dark:text-gray-200 shrink-0">{{ formatVND(item.amount) }}đ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Trạng thái trống nếu chưa phân bổ khoản nào -->
+                <div v-else class="bg-white dark:bg-slate-900 rounded-[26px] p-8 text-center border border-gray-100 dark:border-slate-800 space-y-3">
+                    <div class="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-slate-800 text-gray-400 flex items-center justify-center mx-auto text-2xl">
+                        <i class="fas fa-money-bill-transfer"></i>
+                    </div>
+                    <h3 class="font-black text-base text-gray-800 dark:text-white">Chưa có khoản chuyển khoản nào</h3>
+                    <p class="text-xs text-gray-500">Hãy nhập thu nhập và phân bổ vào các khoản cố định hoặc hũ tài chính trước nhé.</p>
+                    <button @click="switchTab('allocate')" class="px-5 py-2.5 bg-blue-600 text-white font-extrabold text-xs rounded-xl">
+                        Quay lại Phân bổ lương
+                    </button>
+                </div>
+            </template>
+
+        </main>
+
+        <!-- THANH TÓM TẮT DƯỚI ĐÁY (DI ĐỘNG) -->
+        <div data-html2canvas-ignore class="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-gray-200 dark:border-slate-800 px-4 py-3 pb-safe flex justify-between items-center z-30 shadow-[0_-8px_20px_-10px_rgba(0,0,0,0.12)]">
+            <div>
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Chưa phân bổ</p>
+                <p :class="['text-lg font-black', finalBalance < 0 ? 'text-red-600' : 'text-emerald-600 dark:text-emerald-400']">
+                    {{ formatVND(finalBalance) }}đ
+                </p>
+            </div>
+            <div class="text-right">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Cố định / Hũ</p>
+                <p class="text-xs font-bold text-gray-700 dark:text-gray-200">
+                    <span class="text-orange-600 dark:text-orange-400">{{ formatVND(totalFixed) }}</span>
+                    <span class="text-gray-300 mx-1">/</span>
+                    <span class="text-emerald-600 dark:text-emerald-400">{{ formatVND(totalJars) }}</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             MODAL 0: PHÓNG TO MÃ VIETQR ĐỂ QUÉT NHANH
+        ===================================================================== -->
+        <div v-if="zoomedQr" data-html2canvas-ignore @click.self="zoomedQr = null" class="fixed inset-0 bg-slate-900/80 z-[120] flex items-center justify-center p-4 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[30px] shadow-2xl overflow-hidden p-5 text-center space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">Mã Chuyển Khoản VietQR</span>
+                    <button @click="zoomedQr = null" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-500 flex items-center justify-center">
+                        <i class="fas fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-gray-100 shadow-inner inline-block">
+                    <img :src="zoomedQr.url" alt="VietQR Full" class="w-64 h-64 object-contain mx-auto">
+                </div>
+                <div>
+                    <h4 class="text-lg font-black text-gray-800 dark:text-white">{{ zoomedQr.accountName }}</h4>
+                    <p class="text-xs font-bold text-gray-500">{{ zoomedQr.bankName }} • <span class="font-mono">{{ zoomedQr.accountNo }}</span></p>
+                    <p class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">{{ formatVND(zoomedQr.amount) }}đ</p>
+                </div>
+                <button @click="zoomedQr = null" class="w-full py-3.5 bg-slate-800 dark:bg-blue-600 text-white font-black rounded-2xl text-sm">
+                    Đóng lại
+                </button>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             MODAL 1: PHÓNG TO CHỈNH SỬA KHOẢN MỤC
+        ===================================================================== -->
+        <div v-if="editingItem" data-html2canvas-ignore @click.self="closeEditModal" class="fixed inset-0 bg-slate-900/70 z-[110] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-[32px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[92vh] pb-safe">
+                
+                <!-- Thanh tiêu đề Modal -->
+                <div :class="['p-5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center', editingType === 'fixed' ? 'bg-orange-50/70 dark:bg-orange-950/30' : 'bg-emerald-50/70 dark:bg-emerald-950/30']">
+                    <div class="flex items-center gap-2.5">
+                        <div :class="['w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm', editingType === 'fixed' ? 'bg-orange-500' : 'bg-emerald-500']">
+                            <i :class="editingType === 'fixed' ? 'fas fa-file-invoice-dollar' : 'fas fa-piggy-bank'"></i>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                                {{ editingType === 'fixed' ? 'Chỉnh sửa khoản cố định' : 'Chỉnh sửa hũ tài chính' }}
+                            </span>
+                            <span class="text-[14px] font-black text-gray-800 dark:text-white">
+                                Thực tế: {{ formatVND(editingType === 'fixed' ? getActualFixedValue(editingItem) : getActualJarValue(editingItem)) }}đ
+                            </span>
+                        </div>
+                    </div>
+                    <button @click="closeEditModal" class="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 bg-white dark:bg-slate-800 rounded-full shadow-sm active:scale-90 transition-all">
+                        <i class="fas fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Nội dung nhập liệu to rõ -->
+                <div class="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
+                    
+                    <!-- 1. Tên khoản mục -->
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Tên khoản mục</label>
+                        <input
+                            ref="editNameInput"
+                            type="text"
+                            v-model="editingItem.name"
+                            @input="markAsModified"
+                            class="w-full text-[18px] font-extrabold text-gray-800 dark:text-white bg-gray-50 dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 focus:border-blue-500 rounded-2xl px-4 py-3.5 outline-none transition-colors"
+                            placeholder="Nhập tên khoản mục..."
+                        />
+                    </div>
+
+                    <!-- 2. Nhập số tiền hoặc % -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Mức phân bổ</label>
+                            <span class="text-xs font-bold text-blue-600 dark:text-blue-400">
+                                {{ editingItem.type === 'percent'
+                                    ? `= ${formatVND(editingType === 'fixed' ? getActualFixedValue(editingItem) : getActualJarValue(editingItem))}đ`
+                                    : (editingType === 'fixed'
+                                        ? (numericSalary > 0 ? `Chiếm ${((getActualFixedValue(editingItem)/numericSalary)*100).toFixed(1)}% tổng lương` : '')
+                                        : (remainingSalary > 0 ? `Chiếm ${((getActualJarValue(editingItem)/remainingSalary)*100).toFixed(1)}% tiền dư` : ''))
+                                }}
+                            </span>
+                        </div>
+                        <div class="flex items-stretch gap-2.5">
+                            <div class="flex bg-gray-100 dark:bg-slate-800 rounded-2xl p-1 border border-gray-200 dark:border-slate-700 shrink-0">
+                                <button @click="updateType(editingItem, 'amount')" :class="['px-4 py-3 text-[15px] rounded-xl font-black transition-all', editingItem.type === 'amount' ? 'bg-white dark:bg-slate-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400']">VNĐ</button>
+                                <button @click="updateType(editingItem, 'percent')" :class="['px-4 py-3 text-[15px] rounded-xl font-black transition-all', editingItem.type === 'percent' ? 'bg-white dark:bg-slate-700 shadow text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400']">%</button>
+                            </div>
+                            <input
+                                type="text"
+                                inputmode="decimal"
+                                :value="formatItemDisplay(editingItem)"
+                                @input="e => updateItemValue(editingItem, e.target.value)"
+                                class="flex-1 min-w-0 px-4 py-3 text-[24px] font-black text-right bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white border-2 border-gray-200 dark:border-slate-700 focus:border-blue-500 rounded-2xl outline-none transition-colors"
+                                placeholder="0"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- 3. Chọn nhanh Tài khoản / Ví -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chuyển vào tài khoản / ví</label>
+                            <button @click="closeEditModal(); isSettingsModalOpen = true" class="text-[11px] font-extrabold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                                <i class="fas fa-pen-to-square"></i> Sửa ds ví
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <button
+                                v-for="acc in accounts"
+                                :key="acc"
+                                @click="selectAccountForEditing(acc)"
+                                :class="['px-3 py-3 rounded-xl text-[13px] font-extrabold border text-left flex items-center justify-between transition-all active:scale-95', (editingItem.account || 'Chưa chọn') === acc ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20' : 'bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-slate-700 hover:border-blue-300']"
+                            >
+                                <span class="truncate">{{ acc }}</span>
+                                <i v-if="(editingItem.account || 'Chưa chọn') === acc" class="fas fa-circle-check text-xs shrink-0 ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thanh nút Xoá & Xong -->
+                <div class="p-4 sm:p-5 border-t border-gray-100 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-900 flex gap-3">
+                    <button @click="deleteEditingItem" class="px-4 py-4 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 font-extrabold rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2 text-[14px]">
+                        <i class="fas fa-trash-can"></i> Xoá
+                    </button>
+                    <button @click="closeEditModal" class="flex-1 py-4 bg-slate-800 dark:bg-blue-600 hover:bg-slate-900 text-white font-black rounded-2xl transition-all shadow-lg active:scale-95 text-[16px]">
+                        Xong
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             MODAL 2: KHO MẪU CẤU HÌNH & CHÉP THÁNG TRƯỚC
+        ===================================================================== -->
+        <div v-if="isTemplateModalOpen" data-html2canvas-ignore @click.self="isTemplateModalOpen = false" class="fixed inset-0 bg-slate-900/70 z-[100] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-[32px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] pb-safe">
+                <div class="p-5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
+                    <h3 class="font-black text-lg text-gray-800 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-layer-group text-indigo-600"></i> Kho Mẫu Cấu Hình
+                    </h3>
+                    <button @click="isTemplateModalOpen = false" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-500 flex items-center justify-center">
+                        <i class="fas fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 overflow-y-auto flex-1 space-y-5">
+                    <!-- Sao chép nhanh từ tháng gần nhất -->
+                    <div v-if="latestPreviousMonth" class="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-black text-blue-800 dark:text-blue-300">Chép từ tháng gần nhất</p>
+                            <p class="text-[11px] text-blue-600 dark:text-blue-400">Lấy toàn bộ cấu hình T{{ latestPreviousMonth.split('-')[1] }}/{{ latestPreviousMonth.split('-')[0] }}</p>
+                        </div>
+                        <button @click="copyFromPreviousMonth(); isTemplateModalOpen = false" class="px-3.5 py-2.5 bg-blue-600 text-white text-xs font-extrabold rounded-xl shadow active:scale-95 shrink-0">
+                            Áp dụng ngay
+                        </button>
+                    </div>
+
+                    <!-- Lưu tháng hiện tại thành Mẫu mới -->
+                    <div class="bg-gray-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-gray-200/70 dark:border-slate-700">
+                        <label class="block text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase mb-2">Lưu T{{ currentMonth.split('-')[1] }}/{{ currentMonth.split('-')[0] }} thành mẫu mới</label>
+                        <div class="flex gap-2">
+                            <input type="text" v-model="newTemplateName" placeholder="VD: Mẫu lương tháng thưởng..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold outline-none focus:border-indigo-500">
+                            <button @click="saveCurrentAsTemplate" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl text-xs shrink-0 active:scale-95">
+                                Lưu mẫu
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Danh sách mẫu đã lưu -->
+                    <div class="space-y-2.5">
+                        <p class="text-xs font-extrabold text-gray-400 uppercase">Danh sách mẫu ({{ templates.length }})</p>
+                        <div v-for="tpl in templates" :key="tpl.id" class="p-3.5 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex flex-col gap-2.5">
+                            <div class="flex justify-between items-start gap-2">
+                                <div>
+                                    <h4 class="font-extrabold text-sm text-gray-800 dark:text-white">{{ tpl.name }}</h4>
+                                    <p class="text-[11px] text-gray-500">Thu nhập: {{ formatVND(tpl.salary) }}đ • {{ (tpl.fixedExpenses || []).length }} cố định • {{ (tpl.jars || []).length }} hũ</p>
+                                </div>
+                                <button v-if="!tpl.isDefault" @click="deleteTemplate(tpl.id)" class="text-gray-400 hover:text-red-500 p-1" title="Xoá mẫu">
+                                    <i class="fas fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                            <div class="flex gap-2">
+                                <button @click="applyTemplate(tpl)" class="flex-1 py-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-300 font-extrabold text-xs rounded-xl transition-colors">
+                                    Áp dụng vào T{{ currentMonth.split('-')[1] }}
+                                </button>
+                                <button v-if="!tpl.isDefault" @click="overwriteTemplate(tpl)" class="px-3 py-2 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 font-extrabold text-xs rounded-xl hover:bg-amber-100" title="Cập nhật đè tháng hiện tại vào mẫu này">
+                                    Cập nhật
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             MODAL 3: CẤU HÌNH VIETQR
+        ===================================================================== -->
+        <div v-if="isConfigModalOpen" data-html2canvas-ignore @click.self="isConfigModalOpen = false" class="fixed inset-0 bg-slate-900/70 z-[100] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-[32px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] pb-safe">
+                <div class="p-5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
+                    <h3 class="font-black text-lg text-gray-800 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-qrcode text-blue-600"></i> Cấu hình VietQR
+                    </h3>
+                    <button @click="isConfigModalOpen = false" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-500 flex items-center justify-center">
+                        <i class="fas fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 overflow-y-auto flex-1 space-y-3.5">
+                    <p class="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 p-3.5 rounded-2xl">
+                        Chọn đúng ngân hàng và nhập số tài khoản để tự động tạo mã QR chuyển khoản kèm sẵn số tiền.
+                    </p>
+                    <div v-for="acc in vietQrEnabledAccounts" :key="acc" class="p-3.5 rounded-2xl border border-gray-200 dark:border-slate-700 space-y-2.5">
+                        <div class="font-extrabold text-sm text-gray-800 dark:text-white">{{ acc }}</div>
+                        <select v-model="bankConfigs[acc].bankId" @change="saveBankConfigs" class="w-full p-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 text-sm font-bold">
+                            <option value="">-- Chọn ngân hàng --</option>
+                            <option v-for="b in VIETQR_BANKS" :key="b.id" :value="b.id">{{ b.name }}</option>
+                        </select>
+                        <input type="text" v-model="bankConfigs[acc].accountNo" @input="saveBankConfigs" placeholder="Nhập số tài khoản..." class="w-full p-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 text-sm font-mono font-bold">
+                        <!-- Xem trước mã QR ngay trong cấu hình -->
+                        <div v-if="getQrUrl(acc, 10000)" class="pt-1 flex items-center gap-2.5 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
+                            <img :src="getQrUrl(acc, 10000)" alt="Preview QR" class="w-12 h-12 rounded-lg border border-gray-200 bg-white p-0.5">
+                            <span><i class="fas fa-circle-check"></i> Mã QR hợp lệ!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 border-t border-gray-100 dark:border-slate-800">
+                    <button @click="isConfigModalOpen = false" class="w-full py-3.5 bg-slate-800 dark:bg-blue-600 text-white font-black rounded-2xl text-sm">
+                        Xong & Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             MODAL 4: CÀI ĐẶT, QUẢN LÝ VÍ, DARK MODE, GOOGLE SHEETS & SAO LƯU
+        ===================================================================== -->
+        <div v-if="isSettingsModalOpen" data-html2canvas-ignore @click.self="isSettingsModalOpen = false" class="fixed inset-0 bg-slate-900/70 z-[100] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-[32px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] pb-safe">
+                <div class="p-5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
+                    <h3 class="font-black text-lg text-gray-800 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-gear text-gray-500"></i> Cài đặt & Đồng bộ
+                    </h3>
+                    <button @click="isSettingsModalOpen = false" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-500 flex items-center justify-center">
+                        <i class="fas fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 overflow-y-auto flex-1 space-y-5">
+                    <!-- Giao diện Sáng / Tối -->
+                    <div class="flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/80 border border-gray-200/70 dark:border-slate-700">
+                        <div>
+                            <p class="font-extrabold text-sm text-gray-800 dark:text-white">Chế độ tối (Dark Mode)</p>
+                            <p class="text-xs text-gray-500">Tối ưu màn hình OLED cho S24 Ultra</p>
+                        </div>
+                        <button @click="toggleDarkMode" :class="['w-14 h-8 rounded-full p-1 transition-colors flex items-center', isDarkMode ? 'bg-blue-600 justify-end' : 'bg-gray-300 justify-start']">
+                            <span class="w-6 h-6 rounded-full bg-white shadow"></span>
+                        </button>
+                    </div>
+
+                    <!-- Quản lý danh sách Tài khoản / Ví -->
+                    <div class="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-800/50 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-sm text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
+                                <i class="fas fa-wallet"></i> Danh sách Tài khoản & Ví
+                            </span>
+                            <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">{{ accounts.length - 1 }} ví</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input
+                                type="text"
+                                v-model="newAccountName"
+                                @keyup.enter="addAccount"
+                                placeholder="VD: Techcombank, Zalopay..."
+                                class="flex-1 px-3 py-2 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold outline-none focus:border-blue-500"
+                            />
+                            <button @click="addAccount" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shrink-0 active:scale-95">
+                                <i class="fas fa-plus mr-1"></i> Thêm
+                            </button>
+                        </div>
+                        <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                            <div v-for="(acc, idx) in customAccounts" :key="idx" class="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-gray-200/80 dark:border-slate-700">
+                                <i class="fas fa-building-columns text-xs text-gray-400 shrink-0"></i>
+                                <input
+                                    type="text"
+                                    :value="acc"
+                                    @change="e => renameAccount(acc, e.target.value)"
+                                    class="flex-1 min-w-0 bg-transparent text-xs font-extrabold text-gray-800 dark:text-white outline-none focus:text-blue-600"
+                                />
+                                <button @click="removeAccount(acc)" class="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 shrink-0" title="Xoá ví này">
+                                    <i class="fas fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kết nối Google Sheets (Apps Script) -->
+                    <div class="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-sm text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                                <i class="fas fa-table"></i> Đồng bộ Google Sheets
+                            </span>
+                            <span class="text-[11px] font-bold text-emerald-600">{{ syncBadgeText }}</span>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Web App URL (Apps Script)</label>
+                            <input type="text" v-model="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Mã bảo mật (Secret Key - nếu có)</label>
+                            <input type="password" v-model="gasSecretKey" placeholder="Để trống nếu không đặt..." class="w-full p-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-1">
+                            <button @click="saveGasSettings" class="py-2.5 bg-emerald-600 text-white font-extrabold text-xs rounded-xl active:scale-95">Lưu Link</button>
+                            <button @click="pullFromGoogleSheet(true)" class="py-2.5 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-extrabold text-xs rounded-xl active:scale-95">Tải từ Sheet</button>
+                            <button @click="pushAllToGoogleSheet" class="py-2.5 bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-extrabold text-xs rounded-xl active:scale-95">Đẩy lên Sheet</button>
+                        </div>
+                    </div>
+
+                    <!-- Sao lưu / Phục hồi JSON -->
+                    <div class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/80 border border-gray-200/70 dark:border-slate-700 space-y-2.5">
+                        <p class="font-extrabold text-sm text-gray-800 dark:text-white">Sao lưu tệp dự phòng (.json)</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button @click="exportData" class="py-2.5 bg-slate-800 dark:bg-slate-700 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 active:scale-95">
+                                <i class="fas fa-download"></i> Xuất dữ liệu
+                            </button>
+                            <label class="py-2.5 bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-slate-600 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer active:scale-95">
+                                <i class="fas fa-upload"></i> Nhập dữ liệu
+                                <input type="file" accept=".json" @change="importData" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- =========================================================================
+         LOGIC ỨNG DỤNG (VUE 3)
+    ========================================================================= -->
+    <script type="module">
+        import { createApp, ref, computed, onMounted, nextTick } from 'https://unpkg.com/vue@3.3.4/dist/vue.esm-browser.js';
+
+        // Đường dẫn Web App URL của Google Apps Script đã được gắn sẵn:
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxffmMTRYXe1MTL-bCz-ht4As5EPhQG60Ca5z2uH62YoPMtnsLFzAhFk1Ew4aCfxoJz/exec';
+        const DEFAULT_SECRET_KEY = '';
+
+        const DEFAULT_ACCOUNTS = ['Chưa chọn', 'Tiền mặt', 'MB Bank', 'VP Bank', 'VIB Bank', 'Timo', 'Finhay', 'Momo'];
+        const VIETQR_BANKS = [
+            { id: '970422', name: 'MB Bank (Quân Đội)' },
+            { id: '970432', name: 'VPBank (Việt Nam Thịnh Vượng)' },
+            { id: '970441', name: 'VIB (Quốc Tế)' },
+            { id: '963388', name: 'Timo (Bản Việt)' },
+            { id: '970436', name: 'Vietcombank' },
+            { id: '970407', name: 'Techcombank' },
+            { id: '970416', name: 'ACB (Á Châu)' },
+            { id: '970423', name: 'TPBank (Tiên Phong)' },
+            { id: '970418', name: 'BIDV' },
+            { id: '970415', name: 'VietinBank' },
+            { id: '970403', name: 'Sacombank' },
+            { id: '970405', name: 'Agribank' },
+            { id: '970437', name: 'HDBank' },
+            { id: '970448', name: 'OCB (Phương Đông)' },
+            { id: '970426', name: 'MSB (Hàng Hải)' },
+            { id: '970443', name: 'SHB' },
+            { id: '970454', name: 'BVBank (Bản Việt)' },
+        ];
+
+        // Chuyển đổi mã chữ cũ (MB, VPB...) sang mã BIN số chuẩn VietQR để không lỗi ảnh
+        const LEGACY_BANK_MAP = {
+            'MB': '970422',
+            'VPB': '970432',
+            'VIB': '970441',
+            'TIMO': '963388',
+            'VCB': '970436',
+            'TCB': '970407',
+            'ACB': '970416',
+            'TPB': '970423'
+        };
+
+        const BUILTIN_TEMPLATES = [
+            {
+                id: 'tpl_default_25m',
+                name: 'Mẫu 25 Triệu (Cơ bản)',
+                isDefault: true,
+                salary: '25000000',
+                fixedExpenses: [
+                    { id: 'f1', name: 'Nhu cầu thiết yếu', value: '7000000', type: 'amount', account: 'MB Bank' },
+                    { id: 'f2', name: 'Trả góp, thẻ tín dụng, ví trả sau', value: '5000000', type: 'amount', account: 'MB Bank' },
+                    { id: 'f3', name: 'Quỹ Gia đình', value: '3000000', type: 'amount', account: 'Timo' },
+                ],
+                jars: [
+                    { id: 'j1', name: 'Quỹ dự phòng', value: '20', type: 'percent', account: 'Finhay' },
+                    { id: 'j2', name: 'Quỹ Giao lưu quan hệ', value: '20', type: 'percent', account: 'MB Bank' },
+                    { id: 'j3', name: 'Tiết kiệm/ Đầu tư', value: '30', type: 'percent', account: 'Momo' },
+                    { id: 'j4', name: 'Quỹ Du lịch', value: '5', type: 'percent', account: 'Timo' },
+                    { id: 'j5', name: 'Quỹ tự do', value: '10', type: 'percent', account: 'Momo' },
+                    { id: 'j6', name: 'Quỹ mua xe', value: '10', type: 'percent', account: 'Finhay' },
+                    { id: 'j7', name: 'Quỹ giáo dục', value: '5', type: 'percent', account: 'Finhay' },
+                ]
+            },
+            {
+                id: 'tpl_photo_20m5',
+                name: 'Mẫu 20.5 Triệu (Theo ảnh)',
+                isDefault: true,
+                salary: '20511000',
+                fixedExpenses: [
+                    { id: 'pf1', name: 'Nhu cầu thiết yếu', value: '5000000', type: 'amount', account: 'MB Bank' },
+                    { id: 'pf2', name: 'Trả góp, thẻ tín dụng, ví trả sau', value: '6000000', type: 'amount', account: 'MB Bank' },
+                    { id: 'pf3', name: 'Quỹ Gia đình', value: '3000000', type: 'amount', account: 'Timo' },
+                    { id: 'pf4', name: 'Tiền nhà', value: '5000000', type: 'amount', account: 'VP Bank' },
+                ],
+                jars: [
+                    { id: 'pj1', name: 'Quỹ dự phòng', value: '20', type: 'percent', account: 'Timo' },
+                    { id: 'pj2', name: 'Quỹ Giao lưu quan hệ', value: '20', type: 'percent', account: 'MB Bank' },
+                    { id: 'pj3', name: 'Tiết kiệm/ Đầu tư', value: '30', type: 'percent', account: 'MB Bank' },
+                    { id: 'pj4', name: 'Quỹ Du lịch', value: '5', type: 'percent', account: 'Timo' },
+                    { id: 'pj5', name: 'Quỹ tự do', value: '10', type: 'percent', account: 'Momo' },
+                    { id: 'pj6', name: 'Quỹ giáo dục', value: '5', type: 'percent', account: 'Finhay' },
+                    { id: 'pj7', name: 'Quỹ mua xe', value: '10', type: 'percent', account: 'Finhay' },
+                ]
+            }
+        ];
+
+        const STORAGE_PREFIX = 'chia_luong_v3_';
+
+        const App = {
+            setup() {
+                const today = new Date();
+                const currentMonth = ref(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`);
+                
+                const salary = ref('25000000');
+                const fixedExpenses = ref([]);
+                const jars = ref([]);
+                const transferredAccounts = ref({});
+                const accounts = ref([...DEFAULT_ACCOUNTS]);
+                const newAccountName = ref('');
+                const bankConfigs = ref({});
+                const isCurrentMonthEmpty = ref(false);
+                const activeTab = ref('allocate'); // 'allocate' | 'transfer'
+
+                const switchTab = (tab) => {
+                    if (activeTab.value === tab) return;
+                    vibrate();
+                    activeTab.value = tab;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                };
+
+                // Modal states
+                const editingItem = ref(null);
+                const editingType = ref('fixed');
+                const editNameInput = ref(null);
+                const isConfigModalOpen = ref(false);
+                const isTemplateModalOpen = ref(false);
+                const isSettingsModalOpen = ref(false);
+                const zoomedQr = ref(null);
+                const templates = ref([]);
+                const newTemplateName = ref('');
+                const isDarkMode = ref(false);
+                const toast = ref({ show: false, message: '', icon: 'fas fa-circle-check' });
+
+                // Google Sheets Sync States
+                const gasUrl = ref(localStorage.getItem(STORAGE_PREFIX + 'gas_url') || DEFAULT_GAS_URL);
+                const gasSecretKey = ref(localStorage.getItem(STORAGE_PREFIX + 'gas_key') || DEFAULT_SECRET_KEY);
+                const syncStatus = ref('offline'); // offline, syncing, synced, error
+                const lastSyncTime = ref('');
+                let syncTimer = null;
+
+                const vibrate = (ms = 12) => {
+                    if (navigator.vibrate) navigator.vibrate(ms);
+                };
+
+                let toastTimer = null;
+                const showToast = (message, icon = 'fas fa-circle-check text-emerald-400') => {
+                    toast.value = { show: true, message, icon };
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(() => { toast.value.show = false; }, 2600);
+                };
+
+                const formatVND = (val) => {
+                    const num = Math.round(Number(val) || 0);
+                    return new Intl.NumberFormat('vi-VN').format(num);
+                };
+
+                const formattedSalary = computed(() => {
+                    if (!salary.value) return '';
+                    return formatVND(salary.value);
+                });
+
+                const updateSalary = (rawVal) => {
+                    const digits = String(rawVal).replace(/\D/g, '');
+                    salary.value = digits;
+                    markAsModified();
+                };
+
+                const formatItemDisplay = (item) => {
+                    if (!item || item.value === '' || item.value === undefined) return '';
+                    if (item.type === 'amount') {
+                        return formatVND(item.value);
+                    }
+                    return String(item.value);
+                };
+
+                const updateItemValue = (item, rawVal) => {
+                    if (item.type === 'amount') {
+                        item.value = String(rawVal).replace(/\D/g, '');
+                    } else {
+                        const cleaned = String(rawVal).replace(/[^0-9.]/g, '');
+                        item.value = cleaned;
+                    }
+                    markAsModified();
+                };
+
+                const updateType = (item, newType) => {
+                    if (item.type === newType) return;
+                    vibrate();
+                    item.type = newType;
+                    item.value = '';
+                    markAsModified();
+                };
+
+                const numericSalary = computed(() => Number(salary.value) || 0);
+
+                const getActualFixedValue = (item) => {
+                    const val = Number(item.value) || 0;
+                    return item.type === 'amount' ? val : (val * numericSalary.value) / 100;
+                };
+
+                const totalFixed = computed(() => {
+                    return fixedExpenses.value.reduce((sum, item) => sum + getActualFixedValue(item), 0);
+                });
+
+                const remainingSalary = computed(() => {
+                    return Math.max(numericSalary.value - totalFixed.value, 0);
+                });
+
+                const getActualJarValue = (item) => {
+                    const val = Number(item.value) || 0;
+                    return item.type === 'amount' ? val : (val * remainingSalary.value) / 100;
+                };
+
+                const totalJars = computed(() => {
+                    return jars.value.reduce((sum, item) => sum + getActualJarValue(item), 0);
+                });
+
+                const finalBalance = computed(() => {
+                    return remainingSalary.value - totalJars.value;
+                });
+
+                const chartData = computed(() => {
+                    const total = numericSalary.value;
+                    if (total <= 0) {
+                        return {
+                            fixedPct: 0, jarsPct: 0, freePct: 0, allocatedPct: 0,
+                            gradient: 'conic-gradient(#e2e8f0 0% 100%)'
+                        };
+                    }
+                    const fixedPct = Math.min(100, Math.round((totalFixed.value / total) * 100));
+                    const jarsPct = Math.min(100 - fixedPct, Math.round((totalJars.value / total) * 100));
+                    const freePct = Math.max(0, 100 - fixedPct - jarsPct);
+                    const allocatedPct = Math.min(100, fixedPct + jarsPct);
+                    const p1 = fixedPct;
+                    const p2 = fixedPct + jarsPct;
+                    return {
+                        fixedPct, jarsPct, freePct, allocatedPct,
+                        gradient: `conic-gradient(#f97316 0% ${p1}%, #10b981 ${p1}% ${p2}%, #3b82f6 ${p2}% 100%)`
+                    };
+                });
+
+                // Tổng hợp chuyển khoản kèm chi tiết số tiền từng khoản
+                const accountSummary = computed(() => {
+                    const summary = {};
+                    fixedExpenses.value.forEach(item => {
+                        const amt = getActualFixedValue(item);
+                        if (amt > 0) {
+                            const acc = item.account || 'Chưa chọn';
+                            if (!summary[acc]) summary[acc] = { total: 0, items: [] };
+                            summary[acc].total += amt;
+                            summary[acc].items.push({ name: item.name || 'Khoản cố định', amount: amt });
+                        }
+                    });
+                    jars.value.forEach(item => {
+                        const amt = getActualJarValue(item);
+                        if (amt > 0) {
+                            const acc = item.account || 'Chưa chọn';
+                            if (!summary[acc]) summary[acc] = { total: 0, items: [] };
+                            summary[acc].total += amt;
+                            summary[acc].items.push({ name: item.name || 'Hũ tài chính', amount: amt });
+                        }
+                    });
+                    return summary;
+                });
+
+                const hasSummary = computed(() => Object.keys(accountSummary.value).length > 0);
+                const transferProgress = computed(() => {
+                    const keys = Object.keys(accountSummary.value);
+                    const done = keys.filter(k => transferredAccounts.value[k]).length;
+                    return { done, total: keys.length };
+                });
+                const totalTransferAmount = computed(() => {
+                    return Object.values(accountSummary.value).reduce((sum, item) => sum + item.total, 0);
+                });
+                const transferredAmount = computed(() => {
+                    return Object.entries(accountSummary.value).reduce((sum, [acc, item]) => {
+                        return sum + (transferredAccounts.value[acc] ? item.total : 0);
+                    }, 0);
+                });
+                const customAccounts = computed(() => accounts.value.filter(a => a !== 'Chưa chọn'));
+                const vietQrEnabledAccounts = computed(() => accounts.value.filter(a => a !== 'Chưa chọn' && a !== 'Tiền mặt'));
+
+                const ensureBankConfigKeys = () => {
+                    accounts.value.forEach(acc => {
+                        if (acc !== 'Chưa chọn' && acc !== 'Tiền mặt') {
+                            if (!bankConfigs.value[acc]) {
+                                bankConfigs.value[acc] = { bankId: '', accountNo: '' };
+                            } else if (bankConfigs.value[acc].bankId && LEGACY_BANK_MAP[bankConfigs.value[acc].bankId]) {
+                                bankConfigs.value[acc].bankId = LEGACY_BANK_MAP[bankConfigs.value[acc].bankId];
+                            }
+                        }
+                    });
+                };
+
+                // =============================================================
+                // QUẢN LÝ THÊM / SỬA / XOÁ TÀI KHOẢN & VÍ
+                // =============================================================
+                const addAccount = () => {
+                    const name = newAccountName.value.trim();
+                    if (!name) return;
+                    if (accounts.value.some(a => a.toLowerCase() === name.toLowerCase())) {
+                        showToast('Tên ví này đã tồn tại!', 'fas fa-circle-exclamation text-amber-400');
+                        return;
+                    }
+                    vibrate();
+                    accounts.value.push(name);
+                    newAccountName.value = '';
+                    ensureBankConfigKeys();
+                    saveGlobalData();
+                    showToast(`Đã thêm ví "${name}"`);
+                };
+
+                const renameAccount = (oldName, rawNewName) => {
+                    const newName = String(rawNewName || '').trim();
+                    if (!newName || newName === oldName) return;
+                    if (accounts.value.some(a => a.toLowerCase() === newName.toLowerCase())) {
+                        showToast('Tên ví bị trùng!', 'fas fa-circle-exclamation text-amber-400');
+                        return;
+                    }
+                    vibrate();
+                    accounts.value = accounts.value.map(a => a === oldName ? newName : a);
+                    if (bankConfigs.value[oldName]) {
+                        bankConfigs.value[newName] = { ...bankConfigs.value[oldName] };
+                        delete bankConfigs.value[oldName];
+                    }
+                    ensureBankConfigKeys();
+
+                    // Cập nhật lại tên ví trong tháng hiện tại và các tháng đã lưu
+                    let currentChanged = false;
+                    fixedExpenses.value.forEach(f => { if (f.account === oldName) { f.account = newName; currentChanged = true; } });
+                    jars.value.forEach(j => { if (j.account === oldName) { j.account = newName; currentChanged = true; } });
+                    if (transferredAccounts.value[oldName] !== undefined) {
+                        transferredAccounts.value[newName] = transferredAccounts.value[oldName];
+                        delete transferredAccounts.value[oldName];
+                        currentChanged = true;
+                    }
+
+                    // Cập nhật trong tất cả các tháng lưu ở localStorage
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (key && key.startsWith(STORAGE_PREFIX + 'month_')) {
+                            try {
+                                const mData = JSON.parse(localStorage.getItem(key));
+                                let changed = false;
+                                (mData.fixedExpenses || []).forEach(f => { if (f.account === oldName) { f.account = newName; changed = true; } });
+                                (mData.jars || []).forEach(j => { if (j.account === oldName) { j.account = newName; changed = true; } });
+                                if (mData.transferredAccounts && mData.transferredAccounts[oldName] !== undefined) {
+                                    mData.transferredAccounts[newName] = mData.transferredAccounts[oldName];
+                                    delete mData.transferredAccounts[oldName];
+                                    changed = true;
+                                }
+                                if (changed) localStorage.setItem(key, JSON.stringify(mData));
+                            } catch (e) {}
+                        }
+                    }
+
+                    saveGlobalData();
+                    if (currentChanged) markAsModified();
+                    showToast(`Đã đổi thành "${newName}"`);
+                };
+
+                const removeAccount = (accName) => {
+                    if (accName === 'Chưa chọn') return;
+                    vibrate(20);
+                    accounts.value = accounts.value.filter(a => a !== accName);
+                    if (bankConfigs.value[accName]) {
+                        delete bankConfigs.value[accName];
+                    }
+                    let currentChanged = false;
+                    fixedExpenses.value.forEach(f => { if (f.account === accName) { f.account = 'Chưa chọn'; currentChanged = true; } });
+                    jars.value.forEach(j => { if (j.account === accName) { j.account = 'Chưa chọn'; currentChanged = true; } });
+                    saveGlobalData();
+                    if (currentChanged) markAsModified();
+                    showToast(`Đã xoá ví "${accName}"`, 'fas fa-trash-can text-red-400');
+                };
+
+                // =============================================================
+                // CHỈNH SỬA PHÓNG TO TỪNG KHOẢN MỤC
+                // =============================================================
+                const openEditModal = (item, type) => {
+                    vibrate();
+                    editingItem.value = item;
+                    editingType.value = type;
+                };
+
+                const closeEditModal = () => {
+                    vibrate();
+                    editingItem.value = null;
+                };
+
+                const selectAccountForEditing = (acc) => {
+                    if (!editingItem.value) return;
+                    vibrate();
+                    editingItem.value.account = acc;
+                    markAsModified();
+                };
+
+                const handleAddItem = (type) => {
+                    vibrate();
+                    const newItem = {
+                        id: Date.now().toString(),
+                        name: '',
+                        value: '',
+                        type: type === 'fixed' ? 'amount' : 'percent',
+                        account: 'Chưa chọn'
+                    };
+                    if (type === 'fixed') {
+                        fixedExpenses.value.push(newItem);
+                    } else {
+                        jars.value.push(newItem);
+                    }
+                    markAsModified();
+                    openEditModal(newItem, type);
+                    nextTick(() => {
+                        if (editNameInput.value) editNameInput.value.focus();
+                    });
+                };
+
+                const deleteEditingItem = () => {
+                    if (!editingItem.value) return;
+                    vibrate(20);
+                    const id = editingItem.value.id;
+                    if (editingType.value === 'fixed') {
+                        fixedExpenses.value = fixedExpenses.value.filter(i => i.id !== id);
+                    } else {
+                        jars.value = jars.value.filter(i => i.id !== id);
+                    }
+                    editingItem.value = null;
+                    markAsModified();
+                    showToast('Đã xoá khoản mục', 'fas fa-trash-can text-red-400');
+                };
+
+                const toggleTransfer = (accountName) => {
+                    vibrate();
+                    transferredAccounts.value[accountName] = !transferredAccounts.value[accountName];
+                    markAsModified();
+                };
+
+                // =============================================================
+                // VIETQR HELPER
+                // =============================================================
+                const getBankDisplayName = (bankId) => {
+                    const resolvedId = LEGACY_BANK_MAP[bankId] || bankId;
+                    const found = VIETQR_BANKS.find(b => b.id === resolvedId);
+                    return found ? found.name : resolvedId;
+                };
+
+                const getQrUrl = (accountName, amount) => {
+                    const cfg = bankConfigs.value[accountName];
+                    if (!cfg || !cfg.bankId || !cfg.accountNo) return null;
+                    const cleanAcc = String(cfg.accountNo).replace(/\s+/g, '');
+                    if (!cleanAcc) return null;
+                    const bankBin = LEGACY_BANK_MAP[cfg.bankId] || cfg.bankId;
+                    const info = encodeURIComponent(`Chia luong T${currentMonth.value.split('-')[1]}`);
+                    return `https://img.vietqr.io/image/${bankBin}-${cleanAcc}-compact2.png?amount=${Math.round(amount)}&addInfo=${info}`;
+                };
+
+                const openZoomQr = (accountName, amount) => {
+                    const url = getQrUrl(accountName, amount);
+                    if (!url) return;
+                    vibrate();
+                    const cfg = bankConfigs.value[accountName];
+                    zoomedQr.value = {
+                        url,
+                        accountName,
+                        bankName: getBankDisplayName(cfg.bankId),
+                        accountNo: cfg.accountNo,
+                        amount
+                    };
+                };
+
+                const handleQrError = (event, accountName) => {
+                    event.target.style.display = 'none';
+                    showToast(`Không tải được QR cho ${accountName}, kiểm tra lại STK`, 'fas fa-circle-exclamation text-amber-400');
+                };
+
+                // =============================================================
+                // LƯU TRỮ LOCALSTORAGE & KHO MẪU & CHÉP THÁNG TRƯỚC
+                // =============================================================
+                const getMonthStorageKey = (m) => `${STORAGE_PREFIX}month_${m}`;
+
+                const loadTemplates = () => {
+                    try {
+                        const raw = localStorage.getItem(STORAGE_PREFIX + 'templates');
+                        const saved = raw ? JSON.parse(raw) : [];
+                        const merged = [...BUILTIN_TEMPLATES];
+                        saved.forEach(t => {
+                            if (!merged.some(m => m.id === t.id)) merged.push(t);
+                        });
+                        templates.value = merged;
+                    } catch (e) {
+                        templates.value = [...BUILTIN_TEMPLATES];
+                    }
+                };
+
+                const saveTemplatesToStorage = () => {
+                    const customOnly = templates.value.filter(t => !t.isDefault);
+                    localStorage.setItem(STORAGE_PREFIX + 'templates', JSON.stringify(customOnly));
+                    pushTemplatesToSheet();
+                };
+
+                const saveCurrentAsTemplate = () => {
+                    const name = newTemplateName.value.trim();
+                    if (!name) {
+                        showToast('Vui lòng nhập tên mẫu!', 'fas fa-circle-exclamation text-amber-400');
+                        return;
+                    }
+                    vibrate();
+                    templates.value.unshift({
+                        id: 'tpl_' + Date.now(),
+                        name,
+                        isDefault: false,
+                        salary: salary.value,
+                        fixedExpenses: JSON.parse(JSON.stringify(fixedExpenses.value)),
+                        jars: JSON.parse(JSON.stringify(jars.value))
+                    });
+                    newTemplateName.value = '';
+                    saveTemplatesToStorage();
+                    showToast(`Đã lưu mẫu "${name}"`);
+                };
+
+                const overwriteTemplate = (tpl) => {
+                    vibrate();
+                    tpl.salary = salary.value;
+                    tpl.fixedExpenses = JSON.parse(JSON.stringify(fixedExpenses.value));
+                    tpl.jars = JSON.parse(JSON.stringify(jars.value));
+                    saveTemplatesToStorage();
+                    showToast(`Đã cập nhật đè "${tpl.name}"`);
+                };
+
+                const deleteTemplate = (id) => {
+                    vibrate(20);
+                    templates.value = templates.value.filter(t => t.id !== id);
+                    saveTemplatesToStorage();
+                    showToast('Đã xoá mẫu', 'fas fa-trash-can text-red-400');
+                };
+
+                const applyTemplate = (tpl) => {
+                    vibrate();
+                    salary.value = tpl.salary || '25000000';
+                    fixedExpenses.value = JSON.parse(JSON.stringify(tpl.fixedExpenses || [])).map((item, idx) => ({
+                        ...item, id: `f_${Date.now()}_${idx}`
+                    }));
+                    jars.value = JSON.parse(JSON.stringify(tpl.jars || [])).map((item, idx) => ({
+                        ...item, id: `j_${Date.now()}_${idx}`
+                    }));
+                    transferredAccounts.value = {};
+                    isTemplateModalOpen.value = false;
+                    markAsModified();
+                    showToast(`Đã áp dụng "${tpl.name}"`);
+                };
+
+                // Tìm tháng gần nhất trước đó có dữ liệu
+                const latestPreviousMonth = computed(() => {
+                    const savedMonths = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (key && key.startsWith(STORAGE_PREFIX + 'month_')) {
+                            const m = key.replace(STORAGE_PREFIX + 'month_', '');
+                            if (m < currentMonth.value) savedMonths.push(m);
+                        }
+                    }
+                    savedMonths.sort();
+                    return savedMonths.length > 0 ? savedMonths[savedMonths.length - 1] : null;
+                });
+
+                const copyFromPreviousMonth = () => {
+                    const prev = latestPreviousMonth.value;
+                    if (!prev) return;
+                    const raw = localStorage.getItem(getMonthStorageKey(prev));
+                    if (!raw) return;
+                    try {
+                        vibrate();
+                        const data = JSON.parse(raw);
+                        salary.value = data.salary || '25000000';
+                        fixedExpenses.value = JSON.parse(JSON.stringify(data.fixedExpenses || []));
+                        jars.value = JSON.parse(JSON.stringify(data.jars || []));
+                        transferredAccounts.value = {};
+                        markAsModified();
+                        showToast(`Đã chép từ T${prev.split('-')[1]}/${prev.split('-')[0]}`);
+                    } catch (e) {}
+                };
+
+                const loadMonthData = (monthStr) => {
+                    const raw = localStorage.getItem(getMonthStorageKey(monthStr));
+                    if (raw) {
+                        try {
+                            const data = JSON.parse(raw);
+                            salary.value = data.salary !== undefined ? data.salary : '25000000';
+                            fixedExpenses.value = data.fixedExpenses || [];
+                            jars.value = data.jars || [];
+                            transferredAccounts.value = data.transferredAccounts || {};
+                            isCurrentMonthEmpty.value = false;
+                            return;
+                        } catch (e) {}
+                    }
+                    // Nếu tháng chưa có dữ liệu, nạp mặc định Mẫu 25 triệu ở chế độ xem trước (chưa ghi đè)
+                    const def = BUILTIN_TEMPLATES[0];
+                    salary.value = def.salary;
+                    fixedExpenses.value = JSON.parse(JSON.stringify(def.fixedExpenses));
+                    jars.value = JSON.parse(JSON.stringify(def.jars));
+                    transferredAccounts.value = {};
+                    isCurrentMonthEmpty.value = true;
+                };
+
+                const saveCurrentMonthLocal = () => {
+                    isCurrentMonthEmpty.value = false;
+                    const payload = {
+                        salary: salary.value,
+                        fixedExpenses: fixedExpenses.value,
+                        jars: jars.value,
+                        transferredAccounts: transferredAccounts.value,
+                        updatedAt: new Date().toISOString()
+                    };
+                    localStorage.setItem(getMonthStorageKey(currentMonth.value), JSON.stringify(payload));
+                };
+
+                const saveGlobalData = () => {
+                    const globalPayload = {
+                        accounts: accounts.value,
+                        bankConfigs: bankConfigs.value
+                    };
+                    localStorage.setItem(STORAGE_PREFIX + 'global', JSON.stringify(globalPayload));
+                    pushGlobalToSheet();
+                };
+
+                const saveBankConfigs = () => {
+                    saveGlobalData();
+                };
+
+                const changeMonth = (offset) => {
+                    vibrate();
+                    const [year, month] = currentMonth.value.split('-').map(Number);
+                    const d = new Date(year, month - 1 + offset, 1);
+                    const nextM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    currentMonth.value = nextM;
+                    loadMonthData(nextM);
+                };
+
+                // =============================================================
+                // ĐỒNG BỘ HAI CHIỀU GOOGLE SHEETS (APPS SCRIPT)
+                // =============================================================
+                const syncBadgeClass = computed(() => {
+                    if (!gasUrl.value) return 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-slate-700';
+                    if (syncStatus.value === 'syncing') return 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800';
+                    if (syncStatus.value === 'synced') return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800';
+                    return 'bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800';
+                });
+
+                const syncBadgeIcon = computed(() => {
+                    if (!gasUrl.value) return 'fas fa-cloud';
+                    if (syncStatus.value === 'syncing') return 'fas fa-rotate fa-spin';
+                    if (syncStatus.value === 'synced') return 'fas fa-cloud-arrow-up';
+                    return 'fas fa-triangle-exclamation';
+                });
+
+                const syncBadgeText = computed(() => {
+                    if (!gasUrl.value) return 'Chưa nối Sheet';
+                    if (syncStatus.value === 'syncing') return 'Đang lưu...';
+                    if (syncStatus.value === 'synced') return 'Đã đồng bộ';
+                    return 'Lỗi đồng bộ';
+                });
+
+                const handleSyncBadgeClick = () => {
+                    if (!gasUrl.value) {
+                        isSettingsModalOpen.value = true;
+                    } else {
+                        pushMonthToSheet(currentMonth.value);
+                    }
+                };
+
+                const buildMonthPayload = (monthStr) => {
+                    const rawStr = localStorage.getItem(getMonthStorageKey(monthStr));
+                    const rawObj = rawStr ? JSON.parse(rawStr) : {
+                        salary: salary.value,
+                        fixedExpenses: fixedExpenses.value,
+                        jars: jars.value,
+                        transferredAccounts: transferredAccounts.value
+                    };
+                    const sal = Number(rawObj.salary) || 0;
+                    const fixedList = (rawObj.fixedExpenses || []).map(item => {
+                        const v = Number(item.value) || 0;
+                        const actualValue = item.type === 'amount' ? v : (v * sal) / 100;
+                        return { ...item, actualValue };
+                    });
+                    const tFixed = fixedList.reduce((s, i) => s + i.actualValue, 0);
+                    const rem = Math.max(sal - tFixed, 0);
+                    const jarList = (rawObj.jars || []).map(item => {
+                        const v = Number(item.value) || 0;
+                        const actualValue = item.type === 'amount' ? v : (v * rem) / 100;
+                        return { ...item, actualValue };
+                    });
+                    const tJars = jarList.reduce((s, i) => s + i.actualValue, 0);
+
+                    return {
+                        month: monthStr,
+                        raw: rawObj,
+                        summary: {
+                            salary: sal,
+                            totalFixed: tFixed,
+                            remainingSalary: rem,
+                            totalJars: tJars,
+                            finalBalance: rem - tJars
+                        },
+                        details: {
+                            fixedExpenses: fixedList,
+                            jars: jarList
+                        }
+                    };
+                };
+
+                const postToGas = async (payload) => {
+                    if (!gasUrl.value) return false;
+                    syncStatus.value = 'syncing';
+                    try {
+                        const res = await fetch(gasUrl.value, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ ...payload, key: gasSecretKey.value })
+                        });
+                        const data = await res.json();
+                        if (data.status === 'ok') {
+                            syncStatus.value = 'synced';
+                            lastSyncTime.value = new Date().toLocaleTimeString('vi-VN');
+                            return true;
+                        } else {
+                            syncStatus.value = 'error';
+                            showToast(data.message || 'Lỗi Apps Script', 'fas fa-triangle-exclamation text-red-400');
+                            return false;
+                        }
+                    } catch (err) {
+                        syncStatus.value = 'error';
+                        return false;
+                    }
+                };
+
+                const pushMonthToSheet = (monthStr) => {
+                    if (!gasUrl.value) return;
+                    const mData = buildMonthPayload(monthStr);
+                    postToGas({ action: 'saveMonth', ...mData });
+                };
+
+                const pushTemplatesToSheet = () => {
+                    if (!gasUrl.value) return;
+                    const customOnly = templates.value.filter(t => !t.isDefault);
+                    postToGas({ action: 'saveTemplates', templates: customOnly });
+                };
+
+                const pushGlobalToSheet = () => {
+                    if (!gasUrl.value) return;
+                    postToGas({
+                        action: 'saveGlobal',
+                        globalData: { accounts: accounts.value, bankConfigs: bankConfigs.value }
+                    });
+                };
+
+                const pushAllToGoogleSheet = async () => {
+                    if (!gasUrl.value) {
+                        showToast('Vui lòng dán Web App URL trước!', 'fas fa-circle-exclamation text-amber-400');
+                        return;
+                    }
+                    const months = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (key && key.startsWith(STORAGE_PREFIX + 'month_')) {
+                            const mStr = key.replace(STORAGE_PREFIX + 'month_', '');
+                            months.push(buildMonthPayload(mStr));
+                        }
+                    }
+                    const customOnly = templates.value.filter(t => !t.isDefault);
+                    const ok = await postToGas({
+                        action: 'syncAll',
+                        months,
+                        templates: customOnly,
+                        globalData: { accounts: accounts.value, bankConfigs: bankConfigs.value }
+                    });
+                    if (ok) showToast('Đã đẩy toàn bộ dữ liệu lên Google Sheets!');
+                };
+
+                const pullFromGoogleSheet = async (notify = false) => {
+                    if (!gasUrl.value) return;
+                    syncStatus.value = 'syncing';
+                    try {
+                        const url = `${gasUrl.value}?action=getAll&key=${encodeURIComponent(gasSecretKey.value || '')}`;
+                        const res = await fetch(url);
+                        const json = await res.json();
+                        if (json.status === 'ok' && json.data) {
+                            const { months, templates: remoteTpls, global } = json.data;
+                            if (months) {
+                                Object.entries(months).forEach(([mStr, mObj]) => {
+                                    localStorage.setItem(getMonthStorageKey(mStr), JSON.stringify(mObj));
+                                });
+                            }
+                            if (Array.isArray(remoteTpls)) {
+                                localStorage.setItem(STORAGE_PREFIX + 'templates', JSON.stringify(remoteTpls));
+                                loadTemplates();
+                            }
+                            if (global) {
+                                if (Array.isArray(global.accounts) && global.accounts.length > 0) {
+                                    accounts.value = global.accounts;
+                                }
+                                if (global.bankConfigs) {
+                                    bankConfigs.value = global.bankConfigs;
+                                }
+                                ensureBankConfigKeys();
+                                localStorage.setItem(STORAGE_PREFIX + 'global', JSON.stringify({
+                                    accounts: accounts.value,
+                                    bankConfigs: bankConfigs.value
+                                }));
+                            }
+                            loadMonthData(currentMonth.value);
+                            syncStatus.value = 'synced';
+                            lastSyncTime.value = new Date().toLocaleTimeString('vi-VN');
+                            if (notify) showToast('Đã tải dữ liệu mới nhất từ Sheet!');
+                        } else {
+                            syncStatus.value = 'error';
+                            if (notify) showToast(json.message || 'Không thể tải dữ liệu', 'fas fa-triangle-exclamation text-red-400');
+                        }
+                    } catch (e) {
+                        syncStatus.value = 'error';
+                        if (notify) showToast('Lỗi kết nối tới Google Sheets', 'fas fa-triangle-exclamation text-red-400');
+                    }
+                };
+
+                const saveGasSettings = () => {
+                    localStorage.setItem(STORAGE_PREFIX + 'gas_url', gasUrl.value.trim());
+                    localStorage.setItem(STORAGE_PREFIX + 'gas_key', gasSecretKey.value);
+                    gasUrl.value = gasUrl.value.trim();
+                    if (gasUrl.value) {
+                        pullFromGoogleSheet(true);
+                    } else {
+                        syncStatus.value = 'offline';
+                        showToast('Đã ngắt kết nối Google Sheets');
+                    }
+                };
+
+                const markAsModified = () => {
+                    saveCurrentMonthLocal();
+                    if (!gasUrl.value) return;
+                    syncStatus.value = 'syncing';
+                    clearTimeout(syncTimer);
+                    syncTimer = setTimeout(() => {
+                        pushMonthToSheet(currentMonth.value);
+                    }, 1500);
+                };
+
+                // =============================================================
+                // DARK MODE, XUẤT ẢNH & BACKUP JSON
+                // =============================================================
+                const toggleDarkMode = () => {
+                    vibrate();
+                    isDarkMode.value = !isDarkMode.value;
+                    document.documentElement.classList.toggle('dark', isDarkMode.value);
+                    localStorage.setItem(STORAGE_PREFIX + 'dark', isDarkMode.value ? '1' : '0');
+                };
+
+                const exportToImage = async () => {
+                    vibrate();
+                    const target = document.getElementById('capture-area');
+                    if (!target || typeof html2canvas === 'undefined') return;
+                    showToast('Đang tạo ảnh báo cáo...', 'fas fa-spinner fa-spin text-blue-400');
+                    try {
+                        const canvas = await html2canvas(target, {
+                            scale: 2,
+                            useCORS: true,
+                            backgroundColor: isDarkMode.value ? '#020617' : '#f8fafc'
+                        });
+                        const link = document.createElement('a');
+                        const tabSuffix = activeTab.value === 'transfer' ? 'Chuyen_Khoan' : 'Phan_Bo';
+                        link.download = `Bao_Cao_${tabSuffix}_T${currentMonth.value.replace('-', '_')}.png`;
+                        link.href = canvas.toDataURL('image/png');
+                        link.click();
+                        showToast('Đã lưu ảnh báo cáo thành công!');
+                    } catch (e) {
+                        showToast('Không thể chụp ảnh báo cáo', 'fas fa-circle-exclamation text-red-400');
+                    }
+                };
+
+                const exportData = () => {
+                    const dump = {};
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.startsWith(STORAGE_PREFIX)) {
+                            dump[k] = localStorage.getItem(k);
+                        }
+                    }
+                    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Backup_Chia_Luong_${currentMonth.value}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast('Đã tải xuống file sao lưu!');
+                };
+
+                const importData = (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const dump = JSON.parse(e.target.result);
+                            Object.entries(dump).forEach(([k, v]) => {
+                                if (k.startsWith(STORAGE_PREFIX)) localStorage.setItem(k, v);
+                            });
+                            initApp();
+                            showToast('Đã khôi phục dữ liệu thành công!');
+                        } catch (err) {
+                            showToast('File sao lưu không hợp lệ!', 'fas fa-circle-exclamation text-red-400');
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+
+                const initApp = () => {
+                    // Khôi phục Dark Mode
+                    isDarkMode.value = localStorage.getItem(STORAGE_PREFIX + 'dark') === '1';
+                    document.documentElement.classList.toggle('dark', isDarkMode.value);
+
+                    // Khôi phục danh sách ví & VietQR
+                    try {
+                        const globalRaw = localStorage.getItem(STORAGE_PREFIX + 'global');
+                        if (globalRaw) {
+                            const g = JSON.parse(globalRaw);
+                            if (Array.isArray(g.accounts) && g.accounts.length > 0) {
+                                accounts.value = g.accounts;
+                            }
+                            if (g.bankConfigs) {
+                                bankConfigs.value = g.bankConfigs;
+                            }
+                        }
+                    } catch (e) {}
+                    ensureBankConfigKeys();
+                    loadTemplates();
+                    loadMonthData(currentMonth.value);
+
+                    if (gasUrl.value) {
+                        pullFromGoogleSheet(false);
+                    }
+                };
+
+                onMounted(() => {
+                    initApp();
+                });
+
+                return {
+                    currentMonth, activeTab, switchTab, transferProgress, totalTransferAmount, transferredAmount,
+                    salary, formattedSalary, fixedExpenses, jars, transferredAccounts, bankConfigs, chartData,
+                    accounts, customAccounts, vietQrEnabledAccounts, newAccountName, addAccount, renameAccount, removeAccount,
+                    isConfigModalOpen, isTemplateModalOpen, isSettingsModalOpen, zoomedQr, templates, newTemplateName, toast, isDarkMode,
+                    editingItem, editingType, editNameInput, isCurrentMonthEmpty, latestPreviousMonth,
+                    VIETQR_BANKS, gasUrl, gasSecretKey, syncStatus, lastSyncTime,
+                    syncBadgeClass, syncBadgeIcon, syncBadgeText, handleSyncBadgeClick,
+                    formatVND, updateSalary, formatItemDisplay, updateItemValue, updateType,
+                    getActualFixedValue, totalFixed, remainingSalary, getActualJarValue, totalJars, finalBalance,
+                    accountSummary, hasSummary,
+                    openEditModal, closeEditModal, selectAccountForEditing, handleAddItem, deleteEditingItem,
+                    toggleTransfer, getBankDisplayName, getQrUrl, openZoomQr, handleQrError,
+                    saveCurrentAsTemplate, overwriteTemplate, deleteTemplate, applyTemplate, copyFromPreviousMonth,
+                    saveBankConfigs, changeMonth, toggleDarkMode, exportToImage, exportData, importData,
+                    saveGasSettings, pullFromGoogleSheet, pushAllToGoogleSheet, markAsModified
+                };
+            }
+        };
+
+        createApp(App).mount('#app');
+    </script>
+</body>
+</html>
