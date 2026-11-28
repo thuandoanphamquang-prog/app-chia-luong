@@ -7,10 +7,156 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Chia Lương">
+    <meta name="application-name" content="Chia Lương">
     <title>Chia Lương Thông Minh</title>
 
-    <!-- Cấu hình PWA nhúng sẵn để cài ra màn hình chính S24 Ultra -->
-    <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Chia Lương Thông Minh&quot;,&quot;short_name&quot;:&quot;Chia Lương&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;#f8fafc&quot;,&quot;theme_color&quot;:&quot;#2563eb&quot;}">
+    <!-- Biểu tượng mặc định cho tab trình duyệt (SVG sắc nét) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234338ca'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Crect x='150' y='118' width='212' height='70' rx='24' fill='%2310b981'/%3E%3Crect x='114' y='162' width='284' height='214' rx='44' fill='%23ffffff'/%3E%3Crect x='308' y='236' width='102' height='66' rx='33' fill='%232563eb'/%3E%3Ccircle cx='344' cy='269' r='14' fill='%2334d399'/%3E%3Ccircle cx='214' cy='269' r='44' fill='%23dbeafe'/%3E%3Cpath d='M214 269 L214 225 A44 44 0 0 1 258 269 Z' fill='%2310b981'/%3E%3Cpath d='M214 269 L258 269 A44 44 0 1 1 214 225 Z' fill='%232563eb'/%3E%3C/svg%3E">
+
+    <!-- Tự động dựng App Icon PNG + Data URI Manifest + Service Worker để cài App Full Màn Hình (Standalone) -->
+    <script>
+        (function () {
+            try {
+                function drawRoundedRect(ctx, x, y, w, h, r) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + r, y);
+                    ctx.arcTo(x + w, y, x + w, y + h, r);
+                    ctx.arcTo(x + w, y + h, x, y + h, r);
+                    ctx.arcTo(x, y + h, x, y, r);
+                    ctx.arcTo(x, y, x + w, y, r);
+                    ctx.closePath();
+                }
+
+                function generateAppIconPng(size) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const s = size / 512;
+
+                    const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+                    bgGrad.addColorStop(0, '#2563eb');
+                    bgGrad.addColorStop(1, '#4338ca');
+                    ctx.fillStyle = bgGrad;
+                    ctx.fillRect(0, 0, size, size);
+
+                    const glow = ctx.createRadialGradient(110 * s, 90 * s, 10 * s, 110 * s, 90 * s, 320 * s);
+                    glow.addColorStop(0, 'rgba(255,255,255,0.22)');
+                    glow.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.fillStyle = glow;
+                    ctx.fillRect(0, 0, size, size);
+
+                    ctx.fillStyle = '#10b981';
+                    drawRoundedRect(ctx, 152 * s, 118 * s, 208 * s, 74 * s, 24 * s);
+                    ctx.fill();
+
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+                    ctx.shadowBlur = 26 * s;
+                    ctx.shadowOffsetY = 12 * s;
+                    ctx.fillStyle = '#ffffff';
+                    drawRoundedRect(ctx, 114 * s, 162 * s, 284 * s, 214 * s, 44 * s);
+                    ctx.fill();
+                    ctx.restore();
+
+                    ctx.beginPath();
+                    ctx.moveTo(214 * s, 269 * s);
+                    ctx.arc(214 * s, 269 * s, 46 * s, 0, Math.PI * 1.5);
+                    ctx.closePath();
+                    ctx.fillStyle = '#2563eb';
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(220 * s, 263 * s);
+                    ctx.arc(220 * s, 263 * s, 46 * s, -Math.PI * 0.5, 0);
+                    ctx.closePath();
+                    ctx.fillStyle = '#10b981';
+                    ctx.fill();
+
+                    ctx.fillStyle = '#1e40af';
+                    drawRoundedRect(ctx, 310 * s, 236 * s, 100 * s, 66 * s, 33 * s);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(344 * s, 269 * s, 14 * s, 0, Math.PI * 2);
+                    ctx.fillStyle = '#34d399';
+                    ctx.fill();
+
+                    return canvas.toDataURL('image/png');
+                }
+
+                const icon192 = generateAppIconPng(192);
+                const icon512 = generateAppIconPng(512);
+
+                const appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                appleIcon.sizes = '180x180';
+                appleIcon.href = icon192;
+                document.head.appendChild(appleIcon);
+
+                const pngIcon = document.createElement('link');
+                pngIcon.rel = 'icon';
+                pngIcon.type = 'image/png';
+                pngIcon.sizes = '192x192';
+                pngIcon.href = icon192;
+                document.head.appendChild(pngIcon);
+
+                const cleanStartUrl = window.location.origin + window.location.pathname;
+                const baseScope = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+
+                const manifestObj = {
+                    id: cleanStartUrl,
+                    name: 'Chia Lương Thông Minh',
+                    short_name: 'Chia Lương',
+                    description: 'Ứng dụng phân bổ thu nhập, chia hũ tài chính và tạo VietQR tự động',
+                    start_url: cleanStartUrl,
+                    scope: baseScope,
+                    display: 'standalone',
+                    display_override: ['standalone', 'fullscreen'],
+                    orientation: 'portrait',
+                    background_color: '#0f172a',
+                    theme_color: '#0f172a',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                // Sử dụng Data URI chuẩn để Chrome Android nhận diện đúng phạm vi PWA và ẩn thanh địa chỉ
+                const manifestJson = JSON.stringify(manifestObj);
+                const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJson);
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = manifestDataUrl;
+                document.head.appendChild(manifestLink);
+
+                // Đăng ký Service Worker nội tuyến giúp kích hoạt tiêu chuẩn cài đặt PWA đầy đủ của Chrome
+                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                    const swCode = `
+                        self.addEventListener('install', (e) => { self.skipWaiting(); });
+                        self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+                        self.addEventListener('fetch', (e) => { e.respondWith(fetch(e.request).catch(() => new Response(''))); });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                }
+            } catch (err) {
+                console.warn('Không thể khởi tạo App Icon PWA:', err);
+            }
+
+            window.__deferredInstallPrompt = null;
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                window.__deferredInstallPrompt = e;
+                window.dispatchEvent(new CustomEvent('pwa-install-ready'));
+            });
+            window.addEventListener('appinstalled', function () {
+                window.__deferredInstallPrompt = null;
+                window.dispatchEvent(new CustomEvent('pwa-installed'));
+            });
+        })();
+    </script>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -55,11 +201,25 @@
         .dark ::-webkit-scrollbar-thumb {
             background: #475569;
         }
+        .fade-enter-active, .fade-leave-active {
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .fade-enter-from, .fade-leave-to {
+            opacity: 0;
+            transform: translate(-50%, -8px);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased selection:bg-blue-500 selection:text-white transition-colors duration-200">
 
-    <div id="app" class="min-h-screen pb-28 md:pb-12">
+    <div id="app" class="min-h-screen pb-32 md:pb-12">
 
         <!-- TOAST THÔNG BÁO -->
         <transition name="fade">
@@ -69,7 +229,7 @@
             </div>
         </transition>
 
-        <!-- HEADER / THANH ĐIỀU HƯỚNG -->
+        <!-- HEADER / THANH ĐIỀU HƯỚNG GỌN GÀNG -->
         <header data-html2canvas-ignore class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-gray-200/80 dark:border-slate-800 shadow-sm">
             <div class="max-w-3xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
                 
@@ -90,6 +250,12 @@
 
                 <!-- Nhóm nút chức năng -->
                 <div class="flex items-center gap-1.5 sm:gap-2">
+                    <!-- Nút Tải & Cài đặt App ra màn hình chính -->
+                    <button v-if="!isStandalone" @click="installPwaApp" class="px-2.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 shadow-sm shadow-blue-500/30 active:scale-95 transition-all" title="Cài đặt ứng dụng tràn viền ra màn hình chính">
+                        <i class="fas fa-download"></i>
+                        <span>Cài App</span>
+                    </button>
+
                     <!-- Trạng thái Google Sheets -->
                     <button @click="handleSyncBadgeClick" :class="['px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 border transition-all active:scale-95', syncBadgeClass]" :title="lastSyncTime ? 'Đồng bộ lần cuối: ' + lastSyncTime : 'Cấu hình Google Sheets'">
                         <i :class="syncBadgeIcon"></i>
@@ -114,19 +280,19 @@
                 </div>
             </div>
 
-            <!-- THANH CHUYỂN ĐỔI MODULE (PHÂN BỔ / CHUYỂN KHOẢN) -->
-            <div class="max-w-3xl mx-auto px-3 sm:px-5 pb-2.5">
+            <!-- THANH CHUYỂN ĐỔI MODULE TRÊN DESKTOP -->
+            <div class="hidden md:block max-w-3xl mx-auto px-5 pb-2.5">
                 <div class="grid grid-cols-2 gap-1.5 bg-gray-100/90 dark:bg-slate-800/90 p-1 rounded-2xl border border-gray-200/70 dark:border-slate-700/80">
                     <button
                         @click="switchTab('allocate')"
-                        :class="['py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all active:scale-[0.98]', activeTab === 'allocate' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700']"
+                        :class="['py-2 px-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-all active:scale-[0.98]', activeTab === 'allocate' ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700']"
                     >
                         <i class="fas fa-chart-pie"></i>
                         <span>Phân bổ lương</span>
                     </button>
                     <button
                         @click="switchTab('transfer')"
-                        :class="['py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all active:scale-[0.98]', activeTab === 'transfer' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700']"
+                        :class="['py-2 px-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-all active:scale-[0.98]', activeTab === 'transfer' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700']"
                     >
                         <i class="fas fa-money-bill-transfer"></i>
                         <span>Chuyển khoản</span>
@@ -138,213 +304,215 @@
             </div>
         </header>
 
-        <!-- KHU VỰC NỘI DUNG CHÍNH (DÙNG ĐỂ CHỤP ẢNH BÁO CÁO) -->
-        <main id="capture-area" class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6 space-y-5 bg-slate-50 dark:bg-slate-950">
+        <!-- KHU VỰC NỘI DUNG CHÍNH (HỖ TRỢ VUỐT NGANG ĐỂ CHUYỂN THÁNG TRÊN ĐIỆN THOẠI) -->
+        <main
+            id="capture-area"
+            @touchstart="handleTouchStart"
+            @touchend="handleTouchEnd"
+            class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6 space-y-5 bg-slate-50 dark:bg-slate-950"
+        >
 
             <!-- =================================================================
                  MODULE 1: PHÂN BỔ LƯƠNG
             ================================================================= -->
             <template v-if="activeTab === 'allocate'">
 
-            <!-- Banner chép nhanh từ tháng trước nếu tháng hiện tại trống -->
-            <div v-if="isCurrentMonthEmpty && latestPreviousMonth" data-html2canvas-ignore class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-3.5 sm:p-4 rounded-2xl shadow-md flex items-center justify-between gap-3">
-                <div class="text-xs sm:text-sm">
-                    <p class="font-extrabold">Tháng {{ currentMonth.split('-')[1] }} chưa có dữ liệu</p>
-                    <p class="text-blue-100 text-[11px] sm:text-xs">Lấy nhanh cấu hình từ T{{ latestPreviousMonth.split('-')[1] }}/{{ latestPreviousMonth.split('-')[0] }}?</p>
-                </div>
-                <button @click="copyFromPreviousMonth" class="px-3.5 py-2 bg-white text-blue-700 font-black text-xs rounded-xl shadow hover:bg-blue-50 active:scale-95 transition-all shrink-0">
-                    <i class="fas fa-copy mr-1"></i> Chép từ T{{ latestPreviousMonth.split('-')[1] }}
-                </button>
-            </div>
-
-            <!-- SECTION 1: TỔNG THU NHẬP & BIỂU ĐỒ DONUT -->
-            <section class="bg-white dark:bg-slate-900 rounded-[26px] p-5 sm:p-6 shadow-sm border border-gray-100 dark:border-slate-800 relative overflow-hidden">
-                <div class="flex items-center justify-between gap-4">
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2 mb-1.5">
-                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                                Tổng thu nhập T{{ currentMonth.split('-')[1] }}/{{ currentMonth.split('-')[0] }}
-                            </span>
-                        </div>
-                        <div class="flex items-baseline gap-1.5">
-                            <input
-                                type="text"
-                                inputmode="decimal"
-                                :value="formattedSalary"
-                                @input="e => updateSalary(e.target.value)"
-                                class="w-full text-[30px] sm:text-[38px] font-black text-gray-900 dark:text-white bg-transparent border-none outline-none p-0 tracking-tight"
-                                placeholder="0"
-                            />
-                            <span class="text-sm sm:text-base font-extrabold text-gray-400 shrink-0">VNĐ</span>
-                        </div>
-                        <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400">
-                                <span class="w-2 h-2 rounded-full bg-orange-500"></span> Cố định {{ chartData.fixedPct }}%
-                            </span>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Hũ {{ chartData.jarsPct }}%
-                            </span>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
-                                <span class="w-2 h-2 rounded-full bg-blue-500"></span> Dư {{ chartData.freePct }}%
-                            </span>
-                        </div>
+                <!-- Banner chép nhanh từ tháng trước nếu tháng hiện tại trống -->
+                <div v-if="isCurrentMonthEmpty && latestPreviousMonth" data-html2canvas-ignore class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-3.5 sm:p-4 rounded-2xl shadow-md flex items-center justify-between gap-3">
+                    <div class="text-xs sm:text-sm">
+                        <p class="font-extrabold">Tháng {{ currentMonth.split('-')[1] }} chưa có dữ liệu</p>
+                        <p class="text-blue-100 text-[11px] sm:text-xs">Lấy nhanh cấu hình từ T{{ latestPreviousMonth.split('-')[1] }}/{{ latestPreviousMonth.split('-')[0] }}?</p>
                     </div>
-
-                    <!-- Biểu đồ Donut trực quan -->
-                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
-                        <div class="w-full h-full rounded-full transition-all duration-500" :style="{ background: chartData.gradient }"></div>
-                        <div class="absolute inset-2.5 sm:inset-3 bg-white dark:bg-slate-900 rounded-full flex flex-col items-center justify-center shadow-inner">
-                            <span class="text-[10px] font-bold text-gray-400">Đã chia</span>
-                            <span class="text-xs sm:text-sm font-black text-gray-800 dark:text-white">{{ chartData.allocatedPct }}%</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- SECTION 2: CÁC KHOẢN CỐ ĐỊNH (LƯỚI 2 CỘT GỌN GÀNG) -->
-            <section class="bg-white dark:bg-slate-900 rounded-[26px] shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
-                <div class="p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
-                            <i class="fas fa-file-invoice-dollar"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-[15px] sm:text-base font-black text-gray-800 dark:text-white">Khoản cố định</h2>
-                            <p class="text-[11px] text-gray-400">Chạm vào từng ô để sửa</p>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <span class="text-[15px] sm:text-lg font-black text-orange-600 dark:text-orange-400">-{{ formatVND(totalFixed) }}đ</span>
-                    </div>
-                </div>
-
-                <div class="p-3 sm:p-4 bg-gray-50/50 dark:bg-slate-800/40">
-                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                        <div v-for="(item, index) in fixedExpenses" :key="item.id" @click="openEditModal(item, 'fixed')" class="p-3.5 bg-white dark:bg-slate-800/80 rounded-[20px] border border-gray-100 dark:border-slate-700 shadow-sm relative flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] hover:border-orange-300 dark:hover:border-orange-500/60 transition-all">
-                            
-                            <!-- Hàng 1: Tên khoản & Biểu tượng sửa -->
-                            <div class="flex justify-between items-start gap-1.5">
-                                <div class="flex-1 min-w-0 text-[13px] sm:text-[15px] font-extrabold text-gray-800 dark:text-white line-clamp-2 leading-snug">
-                                    {{ item.name || 'Chưa đặt tên' }}
-                                </div>
-                                <span data-html2canvas-ignore class="w-6 h-6 flex items-center justify-center text-gray-400 bg-gray-50 dark:bg-slate-900 rounded-lg shrink-0 text-[11px]">
-                                    <i class="fas fa-pen"></i>
-                                </span>
-                            </div>
-
-                            <!-- Hàng 2: Tài khoản nhận -->
-                            <div>
-                                <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-md max-w-full truncate">
-                                    <i class="fas fa-wallet text-[9px] text-gray-400"></i> {{ item.account || 'Chưa chọn' }}
-                                </span>
-                            </div>
-
-                            <!-- Hàng 3: Số tiền thực tế & Tỷ trọng -->
-                            <div class="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex flex-col gap-0.5">
-                                <div class="text-orange-600 dark:text-orange-400 font-black text-[15px] sm:text-[17px] tracking-tight truncate">
-                                    {{ formatVND(getActualFixedValue(item)) }}đ
-                                </div>
-                                <div class="text-[11px] font-semibold text-gray-400">
-                                    {{ item.type === 'percent' ? `(${item.value || 0}% tổng lương)` : (numericSalary > 0 ? `${((getActualFixedValue(item)/numericSalary)*100).toFixed(1)}% tổng lương` : '0%') }}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button @click="handleAddItem('fixed')" data-html2canvas-ignore class="mt-3 w-full py-3.5 border-2 border-dashed border-orange-200 dark:border-orange-900/50 rounded-[18px] text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 active:bg-orange-100 transition-all font-bold text-[13px] flex justify-center items-center gap-2">
-                        <i class="fas fa-plus"></i> Thêm khoản cố định
+                    <button @click="copyFromPreviousMonth" class="px-3.5 py-2 bg-white text-blue-700 font-black text-xs rounded-xl shadow hover:bg-blue-50 active:scale-95 transition-all shrink-0">
+                        <i class="fas fa-copy mr-1"></i> Chép từ T{{ latestPreviousMonth.split('-')[1] }}
                     </button>
                 </div>
-            </section>
 
-            <!-- BANNER TIỀN CÒN LẠI SAU CỐ ĐỊNH -->
-            <div class="bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-[24px] p-4 sm:p-5 shadow-lg shadow-indigo-500/20 flex items-center justify-between gap-3">
-                <div>
-                    <p class="text-indigo-100 text-xs font-bold uppercase tracking-wider mb-0.5">Tiền dư sau cố định</p>
-                    <p class="text-2xl sm:text-3xl font-black tracking-tight">{{ formatVND(remainingSalary) }}đ</p>
-                </div>
-                <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-                    <i class="fas fa-coins text-xl"></i>
-                </div>
-            </div>
-
-            <!-- SECTION 3: CÁC HŨ TÀI CHÍNH (LƯỚI 2 CỘT GỌN GÀNG) -->
-            <section class="bg-white dark:bg-slate-900 rounded-[26px] shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
-                <div class="p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                            <i class="fas fa-piggy-bank"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-[15px] sm:text-base font-black text-gray-800 dark:text-white">Các hũ tài chính</h2>
-                            <p class="text-[11px] text-gray-400">% tính trên {{ formatVND(remainingSalary) }}đ</p>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <span class="text-[15px] sm:text-lg font-black text-emerald-600 dark:text-emerald-400">-{{ formatVND(totalJars) }}đ</span>
-                    </div>
-                </div>
-
-                <div class="p-3 sm:p-4 bg-gray-50/50 dark:bg-slate-800/40">
-                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                        <div v-for="(item, index) in jars" :key="item.id" @click="openEditModal(item, 'jar')" class="p-3.5 bg-white dark:bg-slate-800/80 rounded-[20px] border border-gray-100 dark:border-slate-700 shadow-sm relative flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] hover:border-emerald-300 dark:hover:border-emerald-500/60 transition-all">
-                            
-                            <!-- Hàng 1: Tên hũ & Biểu tượng sửa -->
-                            <div class="flex justify-between items-start gap-1.5">
-                                <div class="flex-1 min-w-0 text-[13px] sm:text-[15px] font-extrabold text-gray-800 dark:text-white line-clamp-2 leading-snug">
-                                    {{ item.name || 'Chưa đặt tên' }}
-                                </div>
-                                <span data-html2canvas-ignore class="w-6 h-6 flex items-center justify-center text-gray-400 bg-gray-50 dark:bg-slate-900 rounded-lg shrink-0 text-[11px]">
-                                    <i class="fas fa-pen"></i>
+                <!-- SECTION 1: TỔNG THU NHẬP & BIỂU ĐỒ DONUT -->
+                <section class="bg-white dark:bg-slate-900 rounded-[26px] p-5 sm:p-6 shadow-sm border border-gray-100 dark:border-slate-800 relative overflow-hidden">
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                                    Tổng thu nhập T{{ currentMonth.split('-')[1] }}/{{ currentMonth.split('-')[0] }}
                                 </span>
                             </div>
+                            <div class="flex items-baseline gap-1.5">
+                                <input
+                                    type="text"
+                                    inputmode="decimal"
+                                    :value="formattedSalary"
+                                    @input="e => updateSalary(e.target.value)"
+                                    class="w-full text-[30px] sm:text-[38px] font-black text-gray-900 dark:text-white bg-transparent border-none outline-none p-0 tracking-tight"
+                                    placeholder="0"
+                                />
+                                <span class="text-sm sm:text-base font-extrabold text-gray-400 shrink-0">VNĐ</span>
+                            </div>
+                            <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400">
+                                    <span class="w-2 h-2 rounded-full bg-orange-500"></span> Cố định {{ chartData.fixedPct }}%
+                                </span>
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Hũ {{ chartData.jarsPct }}%
+                                </span>
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+                                    <span class="w-2 h-2 rounded-full bg-blue-500"></span> Dư {{ chartData.freePct }}%
+                                </span>
+                            </div>
+                        </div>
 
-                            <!-- Hàng 2: Tài khoản nhận -->
+                        <!-- Biểu đồ Donut trực quan -->
+                        <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
+                            <div class="w-full h-full rounded-full transition-all duration-500" :style="{ background: chartData.gradient }"></div>
+                            <div class="absolute inset-2.5 sm:inset-3 bg-white dark:bg-slate-900 rounded-full flex flex-col items-center justify-center shadow-inner">
+                                <span class="text-[10px] font-bold text-gray-400">Đã chia</span>
+                                <span class="text-xs sm:text-sm font-black text-gray-800 dark:text-white">{{ chartData.allocatedPct }}%</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 2: CÁC KHOẢN CỐ ĐỊNH (LƯỚI 2 CỘT GỌN GÀNG) -->
+                <section class="bg-white dark:bg-slate-900 rounded-[26px] shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                            </div>
                             <div>
-                                <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-md max-w-full truncate">
-                                    <i class="fas fa-wallet text-[9px] text-gray-400"></i> {{ item.account || 'Chưa chọn' }}
-                                </span>
+                                <h2 class="text-[15px] sm:text-base font-black text-gray-800 dark:text-white">Khoản cố định</h2>
+                                <p class="text-[11px] text-gray-400">Chạm vào từng ô để sửa</p>
                             </div>
-
-                            <!-- Hàng 3: Số tiền thực tế & Tỷ trọng -->
-                            <div class="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex flex-col gap-0.5">
-                                <div class="text-emerald-600 dark:text-emerald-400 font-black text-[15px] sm:text-[17px] tracking-tight truncate">
-                                    {{ formatVND(getActualJarValue(item)) }}đ
-                                </div>
-                                <div class="text-[11px] font-semibold text-gray-400">
-                                    {{ item.type === 'percent' ? `(${item.value || 0}% tiền dư)` : (remainingSalary > 0 ? `${((getActualJarValue(item)/remainingSalary)*100).toFixed(1)}% tiền dư` : '0%') }}
-                                </div>
-                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[15px] sm:text-lg font-black text-orange-600 dark:text-orange-400">-{{ formatVND(totalFixed) }}đ</span>
                         </div>
                     </div>
 
-                    <button @click="handleAddItem('jar')" data-html2canvas-ignore class="mt-3 w-full py-3.5 border-2 border-dashed border-emerald-200 dark:border-emerald-900/50 rounded-[18px] text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 active:bg-emerald-100 transition-all font-bold text-[13px] flex justify-center items-center gap-2">
-                        <i class="fas fa-plus"></i> Thêm hũ tài chính
-                    </button>
-                </div>
-            </section>
+                    <div class="p-3 sm:p-4 bg-gray-50/50 dark:bg-slate-800/40">
+                        <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                            <div v-for="item in fixedExpenses" :key="item.id" @click="openEditModal(item, 'fixed')" class="p-3.5 bg-white dark:bg-slate-800/80 rounded-[20px] border border-gray-100 dark:border-slate-700 shadow-sm relative flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] hover:border-orange-300 dark:hover:border-orange-500/60 transition-all">
+                                <div class="flex justify-between items-start gap-1.5">
+                                    <div class="flex-1 min-w-0 text-[13px] sm:text-[15px] font-extrabold text-gray-800 dark:text-white line-clamp-2 leading-snug">
+                                        {{ item.name || 'Chưa đặt tên' }}
+                                    </div>
+                                    <span data-html2canvas-ignore class="w-6 h-6 flex items-center justify-center text-gray-400 bg-gray-50 dark:bg-slate-900 rounded-lg shrink-0 text-[11px]">
+                                        <i class="fas fa-pen"></i>
+                                    </span>
+                                </div>
 
-            <!-- Nút chuyển nhanh sang Module Chuyển khoản -->
-            <button v-if="hasSummary" @click="switchTab('transfer')" data-html2canvas-ignore class="w-full py-4 bg-slate-800 dark:bg-slate-900 hover:bg-slate-900 text-white rounded-[22px] shadow-md border border-slate-700/60 flex items-center justify-between px-5 active:scale-[0.99] transition-all">
-                <div class="flex items-center gap-3 text-left">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                        <i class="fas fa-qrcode text-lg"></i>
+                                <div>
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-md max-w-full truncate">
+                                        <i class="fas fa-wallet text-[9px] text-gray-400"></i> {{ item.account || 'Chưa chọn' }}
+                                    </span>
+                                </div>
+
+                                <div class="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex flex-col gap-0.5">
+                                    <div class="text-orange-600 dark:text-orange-400 font-black text-[15px] sm:text-[17px] tracking-tight truncate">
+                                        {{ formatVND(getActualFixedValue(item)) }}đ
+                                    </div>
+                                    <div class="text-[11px] font-semibold text-gray-400">
+                                        {{ item.type === 'percent' ? `(${item.value || 0}% tổng lương)` : (numericSalary > 0 ? `${((getActualFixedValue(item)/numericSalary)*100).toFixed(1)}% tổng lương` : '0%') }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button @click="handleAddItem('fixed')" data-html2canvas-ignore class="mt-3 w-full py-3.5 border-2 border-dashed border-orange-200 dark:border-orange-900/50 rounded-[18px] text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 active:bg-orange-100 transition-all font-bold text-[13px] flex justify-center items-center gap-2">
+                            <i class="fas fa-plus"></i> Thêm khoản cố định
+                        </button>
                     </div>
+                </section>
+
+                <!-- BANNER TIỀN CÒN LẠI SAU CỐ ĐỊNH -->
+                <div class="bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-[24px] p-4 sm:p-5 shadow-lg shadow-indigo-500/20 flex items-center justify-between gap-3">
                     <div>
-                        <p class="text-sm font-black">Sang module Chuyển khoản & VietQR</p>
-                        <p class="text-[11px] text-slate-300">Đã hoàn tất {{ transferProgress.done }}/{{ transferProgress.total }} tài khoản nhận</p>
+                        <p class="text-indigo-100 text-xs font-bold uppercase tracking-wider mb-0.5">Tiền dư sau cố định</p>
+                        <p class="text-2xl sm:text-3xl font-black tracking-tight">{{ formatVND(remainingSalary) }}đ</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                        <i class="fas fa-coins text-xl"></i>
                     </div>
                 </div>
-                <i class="fas fa-arrow-right text-slate-300"></i>
-            </button>
 
-            <!-- TRẠNG THÁI SỐ DƯ CUỐI CÙNG -->
-            <div :class="['p-4 rounded-[22px] text-center border', finalBalance < 0 ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-600 dark:text-red-400' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-400']">
-                <p class="text-xs font-bold uppercase tracking-wider mb-0.5">
-                    {{ finalBalance < 0 ? 'Cảnh báo: Đang bội chi vượt thu nhập' : 'Số dư còn lại chưa phân bổ' }}
+                <!-- SECTION 3: CÁC HŨ TÀI CHÍNH (LƯỚI 2 CỘT GỌN GÀNG) -->
+                <section class="bg-white dark:bg-slate-900 rounded-[26px] shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <i class="fas fa-piggy-bank"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-[15px] sm:text-base font-black text-gray-800 dark:text-white">Các hũ tài chính</h2>
+                                <p class="text-[11px] text-gray-400">% tính trên {{ formatVND(remainingSalary) }}đ</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[15px] sm:text-lg font-black text-emerald-600 dark:text-emerald-400">-{{ formatVND(totalJars) }}đ</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 sm:p-4 bg-gray-50/50 dark:bg-slate-800/40">
+                        <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                            <div v-for="item in jars" :key="item.id" @click="openEditModal(item, 'jar')" class="p-3.5 bg-white dark:bg-slate-800/80 rounded-[20px] border border-gray-100 dark:border-slate-700 shadow-sm relative flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] hover:border-emerald-300 dark:hover:border-emerald-500/60 transition-all">
+                                <div class="flex justify-between items-start gap-1.5">
+                                    <div class="flex-1 min-w-0 text-[13px] sm:text-[15px] font-extrabold text-gray-800 dark:text-white line-clamp-2 leading-snug">
+                                        {{ item.name || 'Chưa đặt tên' }}
+                                    </div>
+                                    <span data-html2canvas-ignore class="w-6 h-6 flex items-center justify-center text-gray-400 bg-gray-50 dark:bg-slate-900 rounded-lg shrink-0 text-[11px]">
+                                        <i class="fas fa-pen"></i>
+                                    </span>
+                                </div>
+
+                                <div>
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-md max-w-full truncate">
+                                        <i class="fas fa-wallet text-[9px] text-gray-400"></i> {{ item.account || 'Chưa chọn' }}
+                                    </span>
+                                </div>
+
+                                <div class="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex flex-col gap-0.5">
+                                    <div class="text-emerald-600 dark:text-emerald-400 font-black text-[15px] sm:text-[17px] tracking-tight truncate">
+                                        {{ formatVND(getActualJarValue(item)) }}đ
+                                    </div>
+                                    <div class="text-[11px] font-semibold text-gray-400">
+                                        {{ item.type === 'percent' ? `(${item.value || 0}% tiền dư)` : (remainingSalary > 0 ? `${((getActualJarValue(item)/remainingSalary)*100).toFixed(1)}% tiền dư` : '0%') }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button @click="handleAddItem('jar')" data-html2canvas-ignore class="mt-3 w-full py-3.5 border-2 border-dashed border-emerald-200 dark:border-emerald-900/50 rounded-[18px] text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 active:bg-emerald-100 transition-all font-bold text-[13px] flex justify-center items-center gap-2">
+                            <i class="fas fa-plus"></i> Thêm hũ tài chính
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Nút chuyển nhanh sang Module Chuyển khoản -->
+                <button v-if="hasSummary" @click="switchTab('transfer')" data-html2canvas-ignore class="w-full py-4 bg-slate-800 dark:bg-slate-900 hover:bg-slate-900 text-white rounded-[22px] shadow-md border border-slate-700/60 flex items-center justify-between px-5 active:scale-[0.99] transition-all">
+                    <div class="flex items-center gap-3 text-left">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                            <i class="fas fa-qrcode text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-black">Sang module Chuyển khoản & VietQR</p>
+                            <p class="text-[11px] text-slate-300">Đã hoàn tất {{ transferProgress.done }}/{{ transferProgress.total }} tài khoản nhận</p>
+                        </div>
+                    </div>
+                    <i class="fas fa-arrow-right text-slate-300"></i>
+                </button>
+
+                <!-- Gợi ý thao tác vuốt trên di động -->
+                <p data-html2canvas-ignore class="md:hidden text-center text-[11px] font-semibold text-gray-400 dark:text-gray-500">
+                    <i class="fas fa-arrows-left-right mr-1"></i> Vuốt sang trái hoặc phải để chuyển tháng nhanh
                 </p>
-                <p class="text-xl font-black">{{ formatVND(Math.abs(finalBalance)) }}đ</p>
-            </div>
+
+                <!-- TRẠNG THÁI SỐ DƯ CUỐI CÙNG -->
+                <div :class="['p-4 rounded-[22px] text-center border', finalBalance < 0 ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-600 dark:text-red-400' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-400']">
+                    <p class="text-xs font-bold uppercase tracking-wider mb-0.5">
+                        {{ finalBalance < 0 ? 'Cảnh báo: Đang bội chi vượt thu nhập' : 'Số dư còn lại chưa phân bổ' }}
+                    </p>
+                    <p class="text-xl font-black">{{ formatVND(Math.abs(finalBalance)) }}đ</p>
+                </div>
 
             </template>
 
@@ -431,23 +599,39 @@
 
         </main>
 
-        <!-- THANH TÓM TẮT DƯỚI ĐÁY (DI ĐỘNG) -->
-        <div data-html2canvas-ignore class="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-gray-200 dark:border-slate-800 px-4 py-3 pb-safe flex justify-between items-center z-30 shadow-[0_-8px_20px_-10px_rgba(0,0,0,0.12)]">
-            <div>
-                <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Chưa phân bổ</p>
-                <p :class="['text-lg font-black', finalBalance < 0 ? 'text-red-600' : 'text-emerald-600 dark:text-emerald-400']">
-                    {{ formatVND(finalBalance) }}đ
-                </p>
+        <!-- THANH ĐIỀU HƯỚNG & TÓM TẮT DƯỚI ĐÁY (TỐI ƯU THAO TÁC NGÓN CÁI TRÊN ĐIỆN THOẠI) -->
+        <nav data-html2canvas-ignore class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-gray-200/90 dark:border-slate-800 px-3 pt-2 pb-safe z-30 shadow-[0_-10px_25px_-10px_rgba(0,0,0,0.14)]">
+            <div class="flex items-center justify-between gap-2">
+                <!-- Số dư chưa phân bổ -->
+                <div class="pl-1.5 min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Chưa phân bổ</p>
+                    <p :class="['text-[15px] font-black truncate', finalBalance < 0 ? 'text-red-600' : 'text-emerald-600 dark:text-emerald-400']">
+                        {{ formatVND(finalBalance) }}đ
+                    </p>
+                </div>
+
+                <!-- Nút chuyển đổi 2 Module ngay tầm ngón cái -->
+                <div class="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-1 rounded-2xl border border-gray-200/70 dark:border-slate-700 shrink-0">
+                    <button
+                        @click="switchTab('allocate')"
+                        :class="['px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95', activeTab === 'allocate' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-300']"
+                    >
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Phân bổ</span>
+                    </button>
+                    <button
+                        @click="switchTab('transfer')"
+                        :class="['px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95', activeTab === 'transfer' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-300']"
+                    >
+                        <i class="fas fa-qrcode"></i>
+                        <span>Chuyển</span>
+                        <span v-if="transferProgress.total > 0" :class="['px-1.5 py-0.2 rounded-full text-[10px] font-black', activeTab === 'transfer' ? 'bg-white/25 text-white' : 'bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300']">
+                            {{ transferProgress.done }}/{{ transferProgress.total }}
+                        </span>
+                    </button>
+                </div>
             </div>
-            <div class="text-right">
-                <p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Cố định / Hũ</p>
-                <p class="text-xs font-bold text-gray-700 dark:text-gray-200">
-                    <span class="text-orange-600 dark:text-orange-400">{{ formatVND(totalFixed) }}</span>
-                    <span class="text-gray-300 mx-1">/</span>
-                    <span class="text-emerald-600 dark:text-emerald-400">{{ formatVND(totalJars) }}</span>
-                </p>
-            </div>
-        </div>
+        </nav>
 
         <!-- =====================================================================
              MODAL 0: PHÓNG TO MÃ VIETQR ĐỂ QUÉT NHANH
@@ -480,7 +664,6 @@
         <div v-if="editingItem" data-html2canvas-ignore @click.self="closeEditModal" class="fixed inset-0 bg-slate-900/70 z-[110] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
             <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-[32px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[92vh] pb-safe">
                 
-                <!-- Thanh tiêu đề Modal -->
                 <div :class="['p-5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center', editingType === 'fixed' ? 'bg-orange-50/70 dark:bg-orange-950/30' : 'bg-emerald-50/70 dark:bg-emerald-950/30']">
                     <div class="flex items-center gap-2.5">
                         <div :class="['w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm', editingType === 'fixed' ? 'bg-orange-500' : 'bg-emerald-500']">
@@ -500,10 +683,7 @@
                     </button>
                 </div>
 
-                <!-- Nội dung nhập liệu to rõ -->
                 <div class="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
-                    
-                    <!-- 1. Tên khoản mục -->
                     <div>
                         <label class="block text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Tên khoản mục</label>
                         <input
@@ -516,7 +696,6 @@
                         />
                     </div>
 
-                    <!-- 2. Nhập số tiền hoặc % -->
                     <div>
                         <div class="flex justify-between items-center mb-2">
                             <label class="text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Mức phân bổ</label>
@@ -543,9 +722,25 @@
                                 placeholder="0"
                             />
                         </div>
+
+                        <!-- Phím chọn nhanh mức tiền / tỷ lệ % chỉ với 1 chạm -->
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2.5">
+                            <template v-if="editingItem.type === 'amount'">
+                                <button v-for="step in [500000, 1000000, 2000000, 5000000]" :key="step" @click="quickAdjustAmount(editingItem, step)" class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60 text-xs font-extrabold shrink-0 active:scale-95 transition-all">
+                                    +{{ step >= 1000000 ? (step/1000000) + 'tr' : (step/1000) + 'k' }}
+                                </button>
+                                <button @click="editingItem.value = ''; markAsModified()" class="px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-500 text-xs font-bold shrink-0 active:scale-95">
+                                    Xoá 0
+                                </button>
+                            </template>
+                            <template v-else>
+                                <button v-for="pct in [5, 10, 15, 20, 25, 30, 50]" :key="pct" @click="quickSetPercent(editingItem, pct)" :class="['px-3 py-1.5 rounded-xl text-xs font-extrabold border shrink-0 active:scale-95 transition-all', Number(editingItem.value) === pct ? 'bg-blue-600 text-white border-blue-600' : 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-slate-700']">
+                                    {{ pct }}%
+                                </button>
+                            </template>
+                        </div>
                     </div>
 
-                    <!-- 3. Chọn nhanh Tài khoản / Ví -->
                     <div>
                         <div class="flex justify-between items-center mb-2">
                             <label class="text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chuyển vào tài khoản / ví</label>
@@ -567,7 +762,6 @@
                     </div>
                 </div>
 
-                <!-- Thanh nút Xoá & Xong -->
                 <div class="p-4 sm:p-5 border-t border-gray-100 dark:border-slate-800 bg-gray-50/60 dark:bg-slate-900 flex gap-3">
                     <button @click="deleteEditingItem" class="px-4 py-4 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 font-extrabold rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2 text-[14px]">
                         <i class="fas fa-trash-can"></i> Xoá
@@ -593,24 +787,30 @@
                     </button>
                 </div>
 
-                <div class="p-5 overflow-y-auto flex-1 space-y-5">
-                    <!-- Sao chép nhanh từ tháng gần nhất -->
-                    <div v-if="latestPreviousMonth" class="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 flex items-center justify-between gap-3">
+                <div class="p-5 overflow-y-auto flex-1 space-y-4">
+                    <!-- Chép nhanh từ tháng gần nhất -->
+                    <div v-if="latestPreviousMonth" class="p-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between gap-3 shadow-md">
                         <div>
-                            <p class="text-xs font-black text-blue-800 dark:text-blue-300">Chép từ tháng gần nhất</p>
-                            <p class="text-[11px] text-blue-600 dark:text-blue-400">Lấy toàn bộ cấu hình T{{ latestPreviousMonth.split('-')[1] }}/{{ latestPreviousMonth.split('-')[0] }}</p>
+                            <p class="font-black text-sm">Lấy từ tháng trước</p>
+                            <p class="text-[11px] text-blue-100">Chép cấu hình T{{ latestPreviousMonth.split('-')[1] }}/{{ latestPreviousMonth.split('-')[0] }} sang T{{ currentMonth.split('-')[1] }}</p>
                         </div>
-                        <button @click="copyFromPreviousMonth(); isTemplateModalOpen = false" class="px-3.5 py-2.5 bg-blue-600 text-white text-xs font-extrabold rounded-xl shadow active:scale-95 shrink-0">
-                            Áp dụng ngay
+                        <button @click="copyFromPreviousMonth(); isTemplateModalOpen = false" class="px-3.5 py-2 bg-white text-blue-700 font-black text-xs rounded-xl shadow active:scale-95 shrink-0">
+                            <i class="fas fa-copy mr-1"></i> Chép ngay
                         </button>
                     </div>
 
-                    <!-- Lưu tháng hiện tại thành Mẫu mới -->
-                    <div class="bg-gray-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-gray-200/70 dark:border-slate-700">
-                        <label class="block text-xs font-extrabold text-gray-500 dark:text-gray-400 uppercase mb-2">Lưu T{{ currentMonth.split('-')[1] }}/{{ currentMonth.split('-')[0] }} thành mẫu mới</label>
+                    <!-- Lưu tháng hiện tại thành mẫu mới -->
+                    <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 space-y-2.5">
+                        <p class="text-xs font-extrabold text-indigo-800 dark:text-indigo-300 uppercase tracking-wider">Lưu cấu hình hiện tại làm mẫu</p>
                         <div class="flex gap-2">
-                            <input type="text" v-model="newTemplateName" placeholder="VD: Mẫu lương tháng thưởng..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold outline-none focus:border-indigo-500">
-                            <button @click="saveCurrentAsTemplate" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl text-xs shrink-0 active:scale-95">
+                            <input
+                                type="text"
+                                v-model="newTemplateName"
+                                @keyup.enter="saveCurrentAsTemplate"
+                                placeholder="VD: Mẫu lương tháng thưởng..."
+                                class="flex-1 px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold outline-none focus:border-indigo-500"
+                            />
+                            <button @click="saveCurrentAsTemplate" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shrink-0 active:scale-95">
                                 Lưu mẫu
                             </button>
                         </div>
@@ -618,23 +818,27 @@
 
                     <!-- Danh sách mẫu đã lưu -->
                     <div class="space-y-2.5">
-                        <p class="text-xs font-extrabold text-gray-400 uppercase">Danh sách mẫu ({{ templates.length }})</p>
-                        <div v-for="tpl in templates" :key="tpl.id" class="p-3.5 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex flex-col gap-2.5">
-                            <div class="flex justify-between items-start gap-2">
+                        <div v-for="tpl in templates" :key="tpl.id" class="p-3.5 rounded-2xl bg-gray-50 dark:bg-slate-800/80 border border-gray-200/80 dark:border-slate-700 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
                                 <div>
-                                    <h4 class="font-extrabold text-sm text-gray-800 dark:text-white">{{ tpl.name }}</h4>
-                                    <p class="text-[11px] text-gray-500">Thu nhập: {{ formatVND(tpl.salary) }}đ • {{ (tpl.fixedExpenses || []).length }} cố định • {{ (tpl.jars || []).length }} hũ</p>
+                                    <p class="font-black text-sm text-gray-800 dark:text-white flex items-center gap-1.5">
+                                        <span>{{ tpl.name }}</span>
+                                        <span v-if="tpl.isDefault" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300 font-bold">Mặc định</span>
+                                    </p>
+                                    <p class="text-[11px] text-gray-500 mt-0.5">
+                                        Lương: <strong class="text-gray-700 dark:text-gray-300">{{ formatVND(tpl.salary) }}đ</strong> • {{ (tpl.fixedExpenses || []).length }} cố định • {{ (tpl.jars || []).length }} hũ
+                                    </p>
                                 </div>
-                                <button v-if="!tpl.isDefault" @click="deleteTemplate(tpl.id)" class="text-gray-400 hover:text-red-500 p-1" title="Xoá mẫu">
-                                    <i class="fas fa-trash-can text-xs"></i>
-                                </button>
                             </div>
-                            <div class="flex gap-2">
-                                <button @click="applyTemplate(tpl)" class="flex-1 py-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-300 font-extrabold text-xs rounded-xl transition-colors">
-                                    Áp dụng vào T{{ currentMonth.split('-')[1] }}
+                            <div class="flex items-center gap-2">
+                                <button @click="applyTemplate(tpl)" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl active:scale-95">
+                                    Áp dụng
                                 </button>
-                                <button v-if="!tpl.isDefault" @click="overwriteTemplate(tpl)" class="px-3 py-2 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 font-extrabold text-xs rounded-xl hover:bg-amber-100" title="Cập nhật đè tháng hiện tại vào mẫu này">
+                                <button v-if="!tpl.isDefault" @click="overwriteTemplate(tpl)" class="px-3 py-2 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-extrabold text-xs rounded-xl active:scale-95" title="Cập nhật đè cấu hình hiện tại vào mẫu này">
                                     Cập nhật
+                                </button>
+                                <button v-if="!tpl.isDefault" @click="deleteTemplate(tpl.id)" class="w-9 py-2 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 font-extrabold text-xs rounded-xl active:scale-95" title="Xoá mẫu">
+                                    <i class="fas fa-trash-can"></i>
                                 </button>
                             </div>
                         </div>
@@ -644,9 +848,9 @@
         </div>
 
         <!-- =====================================================================
-             MODAL 3: CẤU HÌNH VIETQR
+             MODAL 3: CẤU HÌNH VIETQR CHO TỪNG NGÂN HÀNG / VÍ
         ===================================================================== -->
-        <div v-if="isConfigModalOpen" data-html2canvas-ignore @click.self="isConfigModalOpen = false" class="fixed inset-0 bg-slate-900/70 z-[100] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+        <div v-if="isConfigModalOpen" data-html2canvas-ignore @click.self="isConfigModalOpen = false" class="fixed inset-0 bg-slate-900/70 z-[105] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
             <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-[32px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] pb-safe">
                 <div class="p-5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
                     <h3 class="font-black text-lg text-gray-800 dark:text-white flex items-center gap-2">
@@ -657,41 +861,58 @@
                     </button>
                 </div>
 
-                <div class="p-5 overflow-y-auto flex-1 space-y-3.5">
-                    <p class="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 p-3.5 rounded-2xl">
-                        Chọn đúng ngân hàng và nhập số tài khoản để tự động tạo mã QR chuyển khoản kèm sẵn số tiền.
+                <div class="p-5 overflow-y-auto flex-1 space-y-4">
+                    <p class="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 p-3.5 rounded-2xl border border-blue-100 dark:border-blue-900/60">
+                        Chọn ngân hàng và nhập số tài khoản cho từng ví để tự động tạo mã VietQR chuyển khoản nhanh.
                     </p>
-                    <div v-for="acc in vietQrEnabledAccounts" :key="acc" class="p-3.5 rounded-2xl border border-gray-200 dark:border-slate-700 space-y-2.5">
-                        <div class="font-extrabold text-sm text-gray-800 dark:text-white">{{ acc }}</div>
-                        <select v-model="bankConfigs[acc].bankId" @change="saveBankConfigs" class="w-full p-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 text-sm font-bold">
-                            <option value="">-- Chọn ngân hàng --</option>
-                            <option v-for="b in VIETQR_BANKS" :key="b.id" :value="b.id">{{ b.name }}</option>
-                        </select>
-                        <input type="text" v-model="bankConfigs[acc].accountNo" @input="saveBankConfigs" placeholder="Nhập số tài khoản..." class="w-full p-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 text-sm font-mono font-bold">
-                        <!-- Xem trước mã QR ngay trong cấu hình -->
-                        <div v-if="getQrUrl(acc, 10000)" class="pt-1 flex items-center gap-2.5 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
-                            <img :src="getQrUrl(acc, 10000)" alt="Preview QR" class="w-12 h-12 rounded-lg border border-gray-200 bg-white p-0.5">
-                            <span><i class="fas fa-circle-check"></i> Mã QR hợp lệ!</span>
+
+                    <div v-for="acc in vietQrEnabledAccounts" :key="acc" class="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/80 border border-gray-200/80 dark:border-slate-700 space-y-3">
+                        <div class="font-black text-sm text-gray-800 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-building-columns text-blue-500"></i> {{ acc }}
+                        </div>
+                        <div class="space-y-2.5">
+                            <select
+                                v-model="bankConfigs[acc].bankId"
+                                @change="saveBankConfigs"
+                                class="w-full p-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold outline-none focus:border-blue-500"
+                            >
+                                <option value="">-- Chọn ngân hàng VietQR --</option>
+                                <option v-for="b in VIETQR_BANKS" :key="b.id" :value="b.id">{{ b.name }}</option>
+                            </select>
+                            <input
+                                type="text"
+                                v-model="bankConfigs[acc].accountNo"
+                                @input="saveBankConfigs"
+                                placeholder="Nhập số tài khoản..."
+                                class="w-full p-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono font-bold outline-none focus:border-blue-500"
+                            />
+                        </div>
+                        <!-- Xem trước mã QR -->
+                        <div v-if="getQrUrl(acc, 10000)" class="flex items-center gap-3 pt-2 border-t border-gray-200/70 dark:border-slate-700">
+                            <img :src="getQrUrl(acc, 10000)" alt="Preview QR" class="w-16 h-16 rounded-lg bg-white p-1 border border-gray-200 object-contain">
+                            <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
+                                <i class="fas fa-circle-check mr-1"></i> Mã QR hợp lệ & sẵn sàng quét
+                            </span>
                         </div>
                     </div>
                 </div>
 
                 <div class="p-4 border-t border-gray-100 dark:border-slate-800">
-                    <button @click="isConfigModalOpen = false" class="w-full py-3.5 bg-slate-800 dark:bg-blue-600 text-white font-black rounded-2xl text-sm">
-                        Xong & Đóng
+                    <button @click="saveBankConfigs(); isConfigModalOpen = false; showToast('Đã lưu cấu hình VietQR!')" class="w-full py-3.5 bg-slate-800 dark:bg-blue-600 text-white font-black rounded-2xl text-sm active:scale-95 transition-all">
+                        Xong & Lưu Cấu Hình
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- =====================================================================
-             MODAL 4: CÀI ĐẶT, QUẢN LÝ VÍ, DARK MODE, GOOGLE SHEETS & SAO LƯU
+             MODAL 4: CÀI ĐẶT, QUẢN LÝ VÍ & ĐỒNG BỘ GOOGLE SHEETS
         ===================================================================== -->
         <div v-if="isSettingsModalOpen" data-html2canvas-ignore @click.self="isSettingsModalOpen = false" class="fixed inset-0 bg-slate-900/70 z-[100] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
             <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-[32px] sm:rounded-[28px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] pb-safe">
                 <div class="p-5 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
                     <h3 class="font-black text-lg text-gray-800 dark:text-white flex items-center gap-2">
-                        <i class="fas fa-gear text-gray-500"></i> Cài đặt & Đồng bộ
+                        <i class="fas fa-gear text-blue-600"></i> Cài Đặt & Đồng Bộ
                     </h3>
                     <button @click="isSettingsModalOpen = false" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-500 flex items-center justify-center">
                         <i class="fas fa-xmark"></i>
@@ -699,11 +920,24 @@
                 </div>
 
                 <div class="p-5 overflow-y-auto flex-1 space-y-5">
+                    <!-- Cài đặt ứng dụng ra màn hình chính -->
+                    <div v-if="!isStandalone" class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md">
+                        <div>
+                            <p class="font-black text-sm flex items-center gap-1.5">
+                                <i class="fas fa-mobile-screen-button"></i> Cài ứng dụng lên điện thoại
+                            </p>
+                            <p class="text-[11px] text-blue-100 mt-0.5">Mở tràn viền, có biểu tượng riêng như app gốc</p>
+                        </div>
+                        <button @click="installPwaApp" class="px-3.5 py-2 bg-white text-blue-700 font-black text-xs rounded-xl shadow hover:bg-blue-50 active:scale-95 transition-all shrink-0">
+                            Cài ngay
+                        </button>
+                    </div>
+
                     <!-- Giao diện Sáng / Tối -->
                     <div class="flex items-center justify-between p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/80 border border-gray-200/70 dark:border-slate-700">
                         <div>
                             <p class="font-extrabold text-sm text-gray-800 dark:text-white">Chế độ tối (Dark Mode)</p>
-                            <p class="text-xs text-gray-500">Tối ưu màn hình OLED cho S24 Ultra</p>
+                            <p class="text-xs text-gray-500">Tối ưu màn hình OLED cho điện thoại</p>
                         </div>
                         <button @click="toggleDarkMode" :class="['w-14 h-8 rounded-full p-1 transition-colors flex items-center', isDarkMode ? 'bg-blue-600 justify-end' : 'bg-gray-300 justify-start']">
                             <span class="w-6 h-6 rounded-full bg-white shadow"></span>
@@ -723,7 +957,7 @@
                                 type="text"
                                 v-model="newAccountName"
                                 @keyup.enter="addAccount"
-                                placeholder="VD: Techcombank, Zalopay..."
+                                placeholder="VD: Techcombank, ZaloPay..."
                                 class="flex-1 px-3 py-2 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold outline-none focus:border-blue-500"
                             />
                             <button @click="addAccount" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shrink-0 active:scale-95">
@@ -786,6 +1020,46 @@
             </div>
         </div>
 
+        <!-- =====================================================================
+             MODAL 5: HƯỚNG DẪN CÀI ĐẶT RA MÀN HÌNH CHÍNH
+        ===================================================================== -->
+        <div v-if="isInstallGuideOpen" data-html2canvas-ignore @click.self="isInstallGuideOpen = false" class="fixed inset-0 bg-slate-900/75 z-[120] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+            <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-[32px] sm:rounded-[28px] shadow-2xl overflow-hidden p-5 sm:p-6 space-y-4 pb-safe">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-black text-lg text-gray-800 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-mobile-screen-button text-blue-600"></i> Cài đặt ra màn hình chính
+                    </h3>
+                    <button @click="isInstallGuideOpen = false" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-500 flex items-center justify-center">
+                        <i class="fas fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-3 text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        Thực hiện nhanh 2 bước sau trên trình duyệt <strong>Chrome</strong> để tạo biểu tượng ứng dụng:
+                    </p>
+                    <div class="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <div>
+                            <p class="font-extrabold text-gray-800 dark:text-white">Bấm biểu tượng 3 chấm (⋮)</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Ở góc trên bên phải thanh địa chỉ Chrome (hoặc nút Chia sẻ <i class="fas fa-arrow-up-from-bracket"></i> nếu dùng Safari iPhone).</p>
+                        </div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/60 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <div>
+                            <p class="font-extrabold text-gray-800 dark:text-white">Chọn "Cài đặt ứng dụng" (Install app)</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Ưu tiên bấm <strong>"Cài đặt ứng dụng"</strong> (nếu không có thì chọn <strong>"Thêm vào màn hình chính"</strong>) để mở ứng dụng tràn viền không còn thanh địa chỉ.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button @click="isInstallGuideOpen = false" class="w-full py-3.5 bg-slate-800 dark:bg-blue-600 text-white font-black rounded-2xl text-sm active:scale-95 transition-all">
+                    Đã hiểu
+                </button>
+            </div>
+        </div>
+
     </div>
 
     <!-- =========================================================================
@@ -819,7 +1093,6 @@
             { id: '970454', name: 'BVBank (Bản Việt)' },
         ];
 
-        // Chuyển đổi mã chữ cũ (MB, VPB...) sang mã BIN số chuẩn VietQR để không lỗi ảnh
         const LEGACY_BANK_MAP = {
             'MB': '970422',
             'VPB': '970432',
@@ -881,7 +1154,7 @@
             setup() {
                 const today = new Date();
                 const currentMonth = ref(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`);
-                
+
                 const salary = ref('25000000');
                 const fixedExpenses = ref([]);
                 const jars = ref([]);
@@ -890,7 +1163,23 @@
                 const newAccountName = ref('');
                 const bankConfigs = ref({});
                 const isCurrentMonthEmpty = ref(false);
-                const activeTab = ref('allocate'); // 'allocate' | 'transfer'
+                const activeTab = ref('allocate');
+
+                // Trạng thái đồng bộ Google Sheets
+                const savedUrl = localStorage.getItem(STORAGE_PREFIX + 'gas_url');
+                const gasUrl = ref(savedUrl !== null ? savedUrl : DEFAULT_GAS_URL);
+                const savedKey = localStorage.getItem(STORAGE_PREFIX + 'gas_key');
+                const gasSecretKey = ref(savedKey !== null ? savedKey : DEFAULT_SECRET_KEY);
+                const syncStatus = ref(gasUrl.value ? 'synced' : 'offline');
+                const lastSyncTime = ref('');
+                let syncTimer = null;
+
+                // Phản hồi rung nhẹ trên điện thoại
+                const vibrate = (ms = 12) => {
+                    try {
+                        if (navigator && navigator.vibrate) navigator.vibrate(ms);
+                    } catch (e) {}
+                };
 
                 const switchTab = (tab) => {
                     if (activeTab.value === tab) return;
@@ -906,28 +1195,47 @@
                 const isConfigModalOpen = ref(false);
                 const isTemplateModalOpen = ref(false);
                 const isSettingsModalOpen = ref(false);
+                const isInstallGuideOpen = ref(false);
                 const zoomedQr = ref(null);
                 const templates = ref([]);
                 const newTemplateName = ref('');
                 const isDarkMode = ref(false);
                 const toast = ref({ show: false, message: '', icon: 'fas fa-circle-check' });
 
-                // Google Sheets Sync States
-                const gasUrl = ref(localStorage.getItem(STORAGE_PREFIX + 'gas_url') || DEFAULT_GAS_URL);
-                const gasSecretKey = ref(localStorage.getItem(STORAGE_PREFIX + 'gas_key') || DEFAULT_SECRET_KEY);
-                const syncStatus = ref('offline'); // offline, syncing, synced, error
-                const lastSyncTime = ref('');
-                let syncTimer = null;
-
-                const vibrate = (ms = 12) => {
-                    if (navigator.vibrate) navigator.vibrate(ms);
-                };
+                // Trạng thái cài đặt PWA ra màn hình chính
+                const isStandalone = ref(
+                    window.matchMedia('(display-mode: standalone)').matches ||
+                    window.navigator.standalone === true
+                );
+                const hasNativeInstallPrompt = ref(Boolean(window.__deferredInstallPrompt));
 
                 let toastTimer = null;
                 const showToast = (message, icon = 'fas fa-circle-check text-emerald-400') => {
                     toast.value = { show: true, message, icon };
                     clearTimeout(toastTimer);
                     toastTimer = setTimeout(() => { toast.value.show = false; }, 2600);
+                };
+
+                const installPwaApp = async () => {
+                    vibrate();
+                    const promptEvent = window.__deferredInstallPrompt;
+                    if (promptEvent) {
+                        try {
+                            promptEvent.prompt();
+                            const choice = await promptEvent.userChoice;
+                            if (choice && choice.outcome === 'accepted') {
+                                showToast('Đang cài đặt Chia Lương ra màn hình chính...');
+                                window.__deferredInstallPrompt = null;
+                                hasNativeInstallPrompt.value = false;
+                                isSettingsModalOpen.value = false;
+                            }
+                            return;
+                        } catch (err) {
+                            console.warn('Lỗi gọi hộp thoại cài đặt:', err);
+                        }
+                    }
+                    isSettingsModalOpen.value = false;
+                    isInstallGuideOpen.value = true;
                 };
 
                 const formatVND = (val) => {
@@ -958,8 +1266,7 @@
                     if (item.type === 'amount') {
                         item.value = String(rawVal).replace(/\D/g, '');
                     } else {
-                        const cleaned = String(rawVal).replace(/[^0-9.]/g, '');
-                        item.value = cleaned;
+                        item.value = String(rawVal).replace(/[^0-9.]/g, '');
                     }
                     markAsModified();
                 };
@@ -970,6 +1277,42 @@
                     item.type = newType;
                     item.value = '';
                     markAsModified();
+                };
+
+                const quickAdjustAmount = (item, delta) => {
+                    vibrate();
+                    const current = Number(item.value) || 0;
+                    item.value = String(Math.max(0, current + delta));
+                    markAsModified();
+                };
+
+                const quickSetPercent = (item, pct) => {
+                    vibrate();
+                    item.value = String(pct);
+                    markAsModified();
+                };
+
+                // Vuốt ngang trên điện thoại để chuyển tháng nhanh
+                let touchStartX = 0;
+                let touchStartY = 0;
+                const handleTouchStart = (e) => {
+                    if (!e.touches || e.touches.length !== 1) return;
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                };
+                const handleTouchEnd = (e) => {
+                    if (!e.changedTouches || e.changedTouches.length !== 1) return;
+                    const dx = e.changedTouches[0].clientX - touchStartX;
+                    const dy = e.changedTouches[0].clientY - touchStartY;
+                    if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+                        if (dx < 0) {
+                            changeMonth(1);
+                            showToast(`Sang tháng ${currentMonth.value.split('-')[1]}/${currentMonth.value.split('-')[0]}`, 'fas fa-calendar-days text-blue-400');
+                        } else {
+                            changeMonth(-1);
+                            showToast(`Về tháng ${currentMonth.value.split('-')[1]}/${currentMonth.value.split('-')[0]}`, 'fas fa-calendar-days text-blue-400');
+                        }
+                    }
                 };
 
                 const numericSalary = computed(() => Number(salary.value) || 0);
@@ -1020,7 +1363,6 @@
                     };
                 });
 
-                // Tổng hợp chuyển khoản kèm chi tiết số tiền từng khoản
                 const accountSummary = computed(() => {
                     const summary = {};
                     fixedExpenses.value.forEach(item => {
@@ -1106,7 +1448,6 @@
                     }
                     ensureBankConfigKeys();
 
-                    // Cập nhật lại tên ví trong tháng hiện tại và các tháng đã lưu
                     let currentChanged = false;
                     fixedExpenses.value.forEach(f => { if (f.account === oldName) { f.account = newName; currentChanged = true; } });
                     jars.value.forEach(j => { if (j.account === oldName) { j.account = newName; currentChanged = true; } });
@@ -1116,7 +1457,6 @@
                         currentChanged = true;
                     }
 
-                    // Cập nhật trong tất cả các tháng lưu ở localStorage
                     for (let i = 0; i < localStorage.length; i++) {
                         const key = localStorage.key(i);
                         if (key && key.startsWith(STORAGE_PREFIX + 'month_')) {
@@ -1331,7 +1671,6 @@
                     showToast(`Đã áp dụng "${tpl.name}"`);
                 };
 
-                // Tìm tháng gần nhất trước đó có dữ liệu
                 const latestPreviousMonth = computed(() => {
                     const savedMonths = [];
                     for (let i = 0; i < localStorage.length; i++) {
@@ -1375,7 +1714,6 @@
                             return;
                         } catch (e) {}
                     }
-                    // Nếu tháng chưa có dữ liệu, nạp mặc định Mẫu 25 triệu ở chế độ xem trước (chưa ghi đè)
                     const def = BUILTIN_TEMPLATES[0];
                     salary.value = def.salary;
                     fixedExpenses.value = JSON.parse(JSON.stringify(def.fixedExpenses));
@@ -1695,11 +2033,9 @@
                 };
 
                 const initApp = () => {
-                    // Khôi phục Dark Mode
                     isDarkMode.value = localStorage.getItem(STORAGE_PREFIX + 'dark') === '1';
                     document.documentElement.classList.toggle('dark', isDarkMode.value);
 
-                    // Khôi phục danh sách ví & VietQR
                     try {
                         const globalRaw = localStorage.getItem(STORAGE_PREFIX + 'global');
                         if (globalRaw) {
@@ -1723,23 +2059,46 @@
 
                 onMounted(() => {
                     initApp();
+                    window.addEventListener('pwa-install-ready', () => {
+                        hasNativeInstallPrompt.value = true;
+                    });
+                    window.addEventListener('pwa-installed', () => {
+                        isStandalone.value = true;
+                        hasNativeInstallPrompt.value = false;
+                        isInstallGuideOpen.value = false;
+                        showToast('Đã cài đặt ứng dụng thành công!');
+                    });
                 });
 
                 return {
-                    currentMonth, activeTab, switchTab, transferProgress, totalTransferAmount, transferredAmount,
-                    salary, formattedSalary, fixedExpenses, jars, transferredAccounts, bankConfigs, chartData,
-                    accounts, customAccounts, vietQrEnabledAccounts, newAccountName, addAccount, renameAccount, removeAccount,
-                    isConfigModalOpen, isTemplateModalOpen, isSettingsModalOpen, zoomedQr, templates, newTemplateName, toast, isDarkMode,
-                    editingItem, editingType, editNameInput, isCurrentMonthEmpty, latestPreviousMonth,
-                    VIETQR_BANKS, gasUrl, gasSecretKey, syncStatus, lastSyncTime,
+                    // Tháng & Điều hướng
+                    currentMonth, changeMonth, activeTab, switchTab,
+                    // Thu nhập & Tính toán
+                    salary, formattedSalary, numericSalary, updateSalary,
+                    fixedExpenses, jars, totalFixed, remainingSalary, totalJars, finalBalance, chartData,
+                    getActualFixedValue, getActualJarValue, formatVND, formatItemDisplay, updateItemValue, updateType,
+                    quickAdjustAmount, quickSetPercent, handleTouchStart, handleTouchEnd,
+                    // Chuyển khoản & VietQR
+                    accountSummary, hasSummary, transferredAccounts, toggleTransfer,
+                    transferProgress, totalTransferAmount, transferredAmount,
+                    bankConfigs, VIETQR_BANKS, vietQrEnabledAccounts, saveBankConfigs,
+                    getBankDisplayName, getQrUrl, openZoomQr, handleQrError, zoomedQr,
+                    // Chỉnh sửa phóng to
+                    editingItem, editingType, editNameInput, openEditModal, closeEditModal,
+                    selectAccountForEditing, handleAddItem, deleteEditingItem,
+                    // Tài khoản & Ví
+                    accounts, customAccounts, newAccountName, addAccount, renameAccount, removeAccount,
+                    // Kho mẫu & Chép tháng trước
+                    templates, newTemplateName, saveCurrentAsTemplate, overwriteTemplate, deleteTemplate, applyTemplate,
+                    isCurrentMonthEmpty, latestPreviousMonth, copyFromPreviousMonth,
+                    // Modals & Tiện ích
+                    isConfigModalOpen, isTemplateModalOpen, isSettingsModalOpen, isInstallGuideOpen,
+                    toast, showToast, isDarkMode, toggleDarkMode,
+                    isStandalone, hasNativeInstallPrompt, installPwaApp,
+                    exportToImage, exportData, importData,
+                    // Đồng bộ Google Sheets
+                    gasUrl, gasSecretKey, syncStatus, lastSyncTime,
                     syncBadgeClass, syncBadgeIcon, syncBadgeText, handleSyncBadgeClick,
-                    formatVND, updateSalary, formatItemDisplay, updateItemValue, updateType,
-                    getActualFixedValue, totalFixed, remainingSalary, getActualJarValue, totalJars, finalBalance,
-                    accountSummary, hasSummary,
-                    openEditModal, closeEditModal, selectAccountForEditing, handleAddItem, deleteEditingItem,
-                    toggleTransfer, getBankDisplayName, getQrUrl, openZoomQr, handleQrError,
-                    saveCurrentAsTemplate, overwriteTemplate, deleteTemplate, applyTemplate, copyFromPreviousMonth,
-                    saveBankConfigs, changeMonth, toggleDarkMode, exportToImage, exportData, importData,
                     saveGasSettings, pullFromGoogleSheet, pushAllToGoogleSheet, markAsModified
                 };
             }
